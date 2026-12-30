@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (src/debug): the texts of the tools at the end of Settings > Debug. A release never carries them. -->
+<resources>
+</resources>

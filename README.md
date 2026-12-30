@@ -1,0 +1,121 @@
+<p align="center"><img src="docs/images/icon.svg" width="112" alt="DashMap icon: a small map with a red arrow"></p>
+
+<h1 align="center">DashMap</h1>
+
+<p align="center"><b>Live Google Maps on the Royal Enfield Himalayan 450's round dash, with your phone's screen off. Built to save your battery.</b></p>
+
+<p align="center">
+  <img src="docs/images/dash.png" width="360" alt="The Himalayan 450's round dash filled with Google Maps, the route and the time left, above the bike's speed and fuel">
+  <img src="docs/images/dash-night.png" width="360" alt="The same dash in its dark colours, with the map above the speed">
+</p>
+<p align="center"><sub>Real photos from the bike, with Google Maps in satellite view; the normal map works too. Places are blurred for privacy, and marks on the glass are cleaned up.</sub></p>
+
+<p align="center">
+  <img src="docs/images/home.png" width="220" alt="DashMap's home screen, dark: Map off and a Start button">
+  <img src="docs/images/home-light.png" width="220" alt="DashMap's home screen, light">
+  <img src="docs/images/setup-light.png" width="220" alt="DashMap's Setup screen: what to allow, and Android Auto">
+</p>
+
+> **This is a personal version.** I made it for my own bike, with only what I need: the map and a long-lasting battery. Features I left out can be added
+> on request: [open an issue](https://github.com/manikantaraavi/DashMap/issues) and say what you'd like.
+
+DashMap is an Android app that puts Google Maps, through Android Auto, on the bike's own Tripper dash over its Wi-Fi. No music, no calls, no voice:
+just the map and the next turn.
+
+## Features
+
+### 🔋 Battery saving first
+
+- **Screen off, map on.** Press Start, turn the phone's screen off and ride: the live map stays on the dash.
+- A light picture made for the dash: 4 a second near turns, 2 a second far from them.
+- No video is made while the dash is on its analog screen, which can't show it.
+- Optional **Saver map**: far from turns, a new picture every 5 seconds. Live again near a turn.
+- The bike's Wi-Fi is used only while the map is on.
+- No weather, web pages, recordings or update checks running in the background.
+
+On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while its screen was off. That is one short ride on one phone, so yours will differ.
+
+### 🗺️ The map
+
+- Live Google Maps from Android Auto, fitted to the round dash.
+- Full pace near a turn: from 400 m or 30 seconds before it, whichever comes first, so the faster you ride the sooner it starts.
+- Comes back by itself when the bike's Wi-Fi or Android Auto drops.
+- The joystick's left and right zoom the map.
+
+### 🔕 Quiet
+
+- A notification shows only the name of its app on the dash. DashMap never reads the message.
+- The map's voice is silent, and music that Android Auto starts by itself is paused.
+
+### 👆 Simple
+
+- One button: **Start**, then **hold to stop**. Stop ends the Android Auto session, and the Google Maps route too if App names is allowed.
+- Says in plain words what is wrong and what to do: "Switch dash to digital", "Start Android Auto", "Finding dash".
+- Glass design, light and dark, with a themed icon that takes your wallpaper's colours.
+- No account, no ads. **Share logs** sends a log only when you choose to.
+
+## Left out, on request
+
+DashMap keeps to the map. These are in REau, the app it is built on, and are switched off or removed here:
+
+- Music and album art on the dash
+- Caller name, and answering calls from the joystick
+- Voice directions and the voice assistant
+- Weather and the info ring
+- Other languages
+
+Want one back? [Open an issue](https://github.com/manikantaraavi/DashMap/issues). It's a hobby project, so there is no promised date. If you want
+everything now, use [REau](https://github.com/Murkiriel/reau) itself.
+
+## What you need
+
+- A Royal Enfield Himalayan 450 with the Tripper dash. Other bikes are not tested.
+- An Android 10 or newer phone, with Android Auto and Google Maps.
+
+## Download
+
+Get the newest `DashMap-….apk` from [Releases](https://github.com/manikantaraavi/DashMap/releases), open it on the phone and allow the install.
+GitHub builds each release from the source here.
+
+## Using it
+
+1. In Android Auto's settings, tap **Version** 10 times to turn on developer mode. Then **⋮ → Start head unit server**. The server has to be on for each ride.
+2. In DashMap, open **Setup**, allow what it asks, and add the dash's Wi-Fi name and password.
+3. Turn the ignition on, set the dash to its **digital** screen, and press **Start**.
+
+No map after 15 seconds? Check that the dash is on digital, then stop the head unit server and start it again.
+
+**Set your route before you ride, and don't use the phone while riding.**
+
+## Good to know
+
+- Tested on one bike and two phones, so expect rough edges.
+- If Android Auto shows a satellite map, that is Google Maps' own setting on the car screen, not the phone's. The dash's small layout hides its gear icon.
+
+## Credits and licence
+
+DashMap is a modified version of [REau](https://github.com/Murkiriel/reau) 0.4.1 by Murkiriel, made in December 2026. **The connection to Android Auto and to
+the dash is REau's work.** The name, the icon, the screens, the setup and the battery saving on top are DashMap's; the updater, the translations and REau's own
+screens were removed.
+
+Free software under the GNU AGPL 3.0 (see `LICENSE` and `NOTICE`), with no warranty. Not affiliated with Royal Enfield or Google.
+
+## Build
+
+JDK 21 and the Android SDK (platform 36.1, build tools 36.0.0), with `sdk.dir` in `local.properties`.
+
+    gradlew :app:assembleRelease -PreauDebugSigned=true
+
+The APK is `app/build/outputs/apk/release/app-release.apk`, signed with this computer's debug key: keep `~/.android/debug.keystore`, or a later build
+will not install over it.
+
+GitHub does the same (`.github/workflows/release.yml`): pushing a tag such as `v1.0.0` builds, signs and publishes the APK in Releases.
+
+## Code
+
+- `ui/HomeScreen.kt`, `ui/HomeText.kt`, `MainActivity.kt`: the two screens.
+- `settings/MapsOnly.kt`: what is switched off for a maps-only, battery-saving app.
+- `service/NotificationRules.kt`, `service/NotificationApps.kt`: which notifications show, by app name only.
+- The code's package stays `com.reau.app`: the generated protobuf code carries it. The app the phone sees is `com.dashmap.app`.
+
+Tests: `gradlew :app:testDebugUnitTest`. On Windows some `DashSession` tests that use local UDP time out, as they do in REau itself.
