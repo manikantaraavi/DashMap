@@ -1,0 +1,112 @@
+# Builds the app from this source.
+#  - Push a tag such as v1.0.0: builds the APK, signs it with DashMap's key and publishes it in Releases.
+#  - Run it by hand (Actions > Build APK > Run workflow): a test build with a throwaway key, kept with the run and never published.
+#
+# A release needs four repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+# Every release must use the same key, or Android refuses to install it over the older one.
+name: Build APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Read the version and check it against the tag
+        id: version
+        run: |
+          version=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but the app's version is $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install the Android SDK packages
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdk" --licenses > /dev/null || true
+          "$sdk" "platforms;android-36.1" "build-tools;36.0.0" > /dev/null
+
+      - name: Check that nothing private is in the source
+        run: ./gradlew --no-daemon --console=plain :app:testDebugUnitTest --tests '*PrivacyGuardTest'
+
+      - name: Build a signed release
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          REAU_KEYSTORE: ${{ runner.temp }}/release.keystore
+          REAU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          REAU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          REAU_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The signing secrets are missing: see the top of .github/workflows/release.yml"
+            exit 1
+          fi
+          trap 'rm -f "$REAU_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$REAU_KEYSTORE"
+          ./gradlew --no-daemon --console=plain :app:assembleRelease
+
+      - name: Build a test APK
+        if: github.ref_type != 'tag'
+        run: ./gradlew --no-daemon --console=plain :app:assembleRelease -PreauDebugSigned=true
+
+      - name: Name and check the APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/DashMap-$VERSION.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "out/DashMap-$VERSION.apk"
+          cd out && sha256sum "DashMap-$VERSION.apk" | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DashMap-${{ steps.version.outputs.version }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Get the APK built above
+        run: gh run download "$GITHUB_RUN_ID" --name "DashMap-$VERSION" --dir out
+      - name: Publish it in Releases
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "DashMap $VERSION" \
+            --notes "Built by GitHub Actions from the source at this tag. Download **DashMap-$VERSION.apk** and open it on the phone." \
+            out/DashMap-"$VERSION".apk out/SHA256SUMS.txt
