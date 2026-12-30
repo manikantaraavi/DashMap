@@ -108,5 +108,5 @@ jobs:
       - name: Publish it in Releases
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "DashMap $VERSION" \
-            --notes "Built by GitHub Actions from the source at this tag. Download **DashMap-$VERSION.apk** and open it on the phone." \
+            --notes "Built by GitHub Actions from the source at this tag. Download **DashMap-$VERSION.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer." \
             out/DashMap-"$VERSION".apk out/SHA256SUMS.txt

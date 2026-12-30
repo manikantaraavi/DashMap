@@ -77,6 +77,8 @@ everything now, use [REau](https://github.com/Murkiriel/reau) itself.
 Get the newest `DashMap-….apk` from [Releases](https://github.com/manikantaraavi/DashMap/releases), open it on the phone and allow the install.
 GitHub builds each release from the source here.
 
+**Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer.
+
 ## Using it
 
 1. In Android Auto's settings, tap **Version** 10 times to turn on developer mode. Then **⋮ → Start head unit server**. The server has to be on for each ride.
