@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DashMap's own two screens. -->
+<resources>
+    <string name="home_off">Map off</string>
+    <string name="home_off_help">Ignition on, then Start</string>
+    <string name="home_stopping">Stopping</string>
+    <string name="home_wait_help">A few seconds</string>
+    <string name="home_problem">Didn’t start</string>
+    <string name="home_problem_help">Try again, or restart the phone</string>
+    <string name="home_connecting">Connecting</string>
+    <string name="home_connecting_help">Getting ready</string>
+    <string name="home_on">Map on</string>
+    <string name="home_on_help">Ride safe. No map? Check your phone.</string>
+    <string name="home_analog">Switch dash to digital</string>
+    <string name="home_analog_help">The analog screen can’t show the map</string>
+    <string name="home_server_off">Start Android Auto</string>
+    <string name="home_aa_stuck">Android Auto stuck</string>
+    <string name="home_aa_stuck_help">Tap ⋮, stop the head unit server, then start it</string>
+    <string name="home_aa_closing">One moment</string>
+    <string name="home_aa_closing_help">Back in up to a minute</string>
+    <string name="home_no_picture">No picture</string>
+    <string name="home_no_picture_help">Stop and start the head unit server</string>
+    <string name="home_dash_lost">Dash lost</string>
+    <string name="home_dash_lost_help">Reconnecting. Over a minute? Ignition off for 20 seconds.</string>
+    <string name="home_searching">Finding dash</string>
+    <string name="home_searching_help">Ignition on, phone near the bike</string>
+    <string name="home_join">Tap Connect</string>
+    <string name="home_join_help">Android is asking to join the dash</string>
+    <string name="home_taken">Dash busy</string>
+    <string name="home_taken_help">Close the other app using it</string>
+    <string name="home_name">Which dash?</string>
+    <string name="home_name_help">Add its Wi-Fi name in Setup</string>
+    <string name="home_wifi_off">Wi-Fi off</string>
+    <string name="home_wifi_off_help">The dash needs Wi-Fi</string>
+
+    <string name="side_android_auto">Android Auto</string>
+    <string name="side_dash">Dash</string>
+    <string name="side_off">Off</string>
+    <string name="side_connected">On</string>
+    <string name="side_connecting">Connecting</string>
+    <string name="side_needs_you">Needs you</string>
+
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_hold">Hold to stop</string>
+    <string name="action_holding">Keep holding</string>
+    <string name="stop_route_left">Google Maps may still be on. Turn on App names in Setup to end it too.</string>
+    <string name="action_open_aa">Android Auto</string>
+    <string name="action_get_aa">Get Android Auto</string>
+    <string name="action_wifi">Turn on Wi-Fi</string>
+    <string name="action_done">Back</string>
+    <string name="action_forget_dash">Forget dash</string>
+    <string name="action_share_logs">Share logs</string>
+
+    <string name="setup_title">Setup</string>
+    <string name="action_finish_setup">Finish setup</string>
+    <string name="share_logs_help">Send if something breaks</string>
+    <string name="setup_allowed">Done</string>
+    <string name="setup_permissions">Location</string>
+    <string name="setup_permissions_help">Finds the dash</string>
+    <string name="setup_battery">Background</string>
+    <string name="setup_battery_help">Keeps the map alive</string>
+    <string name="setup_notifications">App names</string>
+    <string name="setup_notifications_help">Shows who notified you, never the message. Lets Stop end Google Maps</string>
+    <string name="setup_aa">Android Auto</string>
+    <string name="setup_aa_help">Tap Version 10 times, then ⋮, then Start head unit server</string>
+    <string name="setup_allow">Allow</string>
+    <string name="setup_all_done">All done</string>
+    <string name="setup_left">%1$d left</string>
+    <string name="setup_server">Turn it on</string>
+    <string name="setup_get_help">Shows the map</string>
+    <string name="setup_music">No auto music</string>
+    <string name="setup_music_help">Turn off Start music automatically</string>
+    <string name="setup_saver">Saver map</string>
+    <string name="setup_saver_help">Far from turns, a new picture every 5 seconds. Live near turns.</string>
+    <string name="setup_wifi">Dash Wi-Fi</string>
+    <string name="setup_wifi_help">Fills in near the bike. Used only while the map is on.</string>
+    <string name="setup_wifi_name">Name (RE_…)</string>
+    <string name="setup_wifi_password">Password</string>
+    <string name="about">DashMap %1$s. Based on REau by Murkiriel (github.com/Murkiriel/reau). Free software under the GNU AGPL 3.0, with no warranty. Not affiliated with Royal Enfield or Google. Don’t use the phone while riding.</string>
+</resources>

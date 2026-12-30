@@ -1,0 +1,244 @@
+package com.reau.app
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.reau.app.settings.SettingsStore
+import com.reau.app.aa.AndroidAuto
+import com.reau.app.aa.AndroidAutoStore
+import com.reau.app.dash.DashFinder
+import com.reau.app.dash.DashName
+import com.reau.app.dash.DashPairing
+import com.reau.app.dash.DashWifiManager
+import com.reau.app.dash.DashWifiSuggestions
+import com.reau.app.data.RideDiagnostics
+import com.reau.app.service.AaDialNow
+import com.reau.app.service.Phase
+import com.reau.app.service.PhonePlace
+import com.reau.app.service.ProjectionNotification
+import com.reau.app.service.ProjectionResumeBook
+import com.reau.app.service.ProjectionService
+import com.reau.app.service.QuickStart
+import com.reau.app.service.WifiPanel
+import com.reau.app.settings.StartAsks
+import com.reau.app.ui.BatteryWatch
+import com.reau.app.ui.HomeActions
+import com.reau.app.ui.HomeScreen
+import com.reau.app.ui.SetupScreen
+import com.reau.app.ui.SetupUi
+import com.reau.app.ui.theme.DashMapTheme
+import com.reau.app.util.DiagnosticsExport
+import kotlin.concurrent.thread
+
+/** DashMap's one activity: the home screen and the setup. The map itself runs in [ProjectionService]; this switches it on and off. */
+class MainActivity : ComponentActivity() {
+    private var setup by mutableStateOf(SetupUi())
+    private var leftForAndroidAuto = false
+
+    // The map starts whatever was answered: without the location the dash is still found by a name typed in the setup.
+    private val askThenStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        readSetup()
+        ProjectionService.start(this)
+    }
+
+    private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        readSetup()
+        // After two refusals Android shows no window and only its own page of the app can allow it.
+        val silent = it.any { (name, granted) -> !granted && !shouldShowRequestPermissionRationale(name) }
+        if (silent) open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        dashSearch.onResume(this)
+    }
+
+    // Finds the dash's Wi-Fi name by itself while the app is on the screen near the bike; the permission is asked in the setup, never from here.
+    private val dashSearch = DashSearch(
+        this,
+        step = { DashFinder.step(DashPairing.open(this).ssid.isNotBlank(), PhonePlace.mayScan(this), askedAlready = true) },
+        ask = {},
+        learn = ::learnDashName,
+    )
+
+    private val pairingWatch by lazy { DashPairing.open(this).watch { runOnUiThread(::readSetup) } }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        lifecycle.addObserver(dashSearch)
+        pairingWatch
+        if (savedInstanceState == null) handle(intent)
+        setContent {
+            val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+            var inSetup by rememberSaveable { mutableStateOf(false) }
+            val actions = actions(open = { inSetup = true }, close = { inSetup = false })
+            DashMapTheme {
+                Surface {
+                    if (inSetup) {
+                        BackHandler { inSetup = false }
+                        SetupScreen(setup, BuildConfig.VERSION_NAME, actions)
+                    } else {
+                        HomeScreen(projection, setup, actions)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Day or night may change while the app is open: the clock and battery above have to stay readable on it. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+    }
+
+    override fun onDestroy() {
+        pairingWatch.close()
+        super.onDestroy()
+    }
+
+    private fun actions(open: () -> Unit, close: () -> Unit) = HomeActions(
+        onToggle = ::toggle,
+        onSetup = open,
+        onBack = close,
+        onAndroidAuto = ::openAndroidAuto,
+        onWifi = { WifiPanel.open(this) },
+        onPermissions = { askPermissions.launch(PERMISSIONS.toTypedArray()) },
+        onBattery = { BatteryWatch.askExemption(this) },
+        onNotifications = { open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+        onSaverMap = { on ->
+            val store = SettingsStore.open(this)
+            store.save(store.load().copy(saverMap = on))
+            setup = setup.copy(saverMap = on)
+            ProjectionService.refit(this)
+        },
+        onDashName = { typed ->
+            setup = setup.copy(dashName = typed)
+            DashPairing.open(this).ssid = typed
+            DashWifiSuggestions.syncSoon(this)
+        },
+        onDashPassword = { typed ->
+            setup = setup.copy(dashPassword = typed)
+            DashPairing.open(this).password = typed
+        },
+        onForgetDash = ::forgetDash,
+        onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = false) },
+    )
+
+    private fun toggle() {
+        val now = ProjectionService.projection.value
+        when {
+            now.stopping -> Unit
+            now.phase == Phase.STOPPED -> start()
+            else -> {
+                ProjectionService.stop(this)
+                // Without this access the route in Google Maps cannot be ended for the rider (MapsRoute): said, or it looks as if Stop did not work.
+                if (!setup.notifications) android.widget.Toast.makeText(this, R.string.stop_route_left, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun start() {
+        val asks = StartAsks.permissions(
+            Build.VERSION.SDK_INT, card = false, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION),
+            DashPairing.open(this).ssid.isNotBlank(),
+        )
+        if (asks.isEmpty()) ProjectionService.start(this) else askThenStart.launch(asks.toTypedArray())
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    /** The icon's shortcut and the Quick Settings tile start the map; the notice about Android Auto opens its settings. Each is taken once. */
+    private fun handle(intent: Intent?) {
+        intent ?: return
+        val unlocked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == false
+        val starts = QuickStart.switchesOn(intent.action, ProjectionService.projection.value, termsAccepted = true, unlocked)
+        if (intent.action == QuickStart.ACTION) intent.action = null
+        if (starts) start()
+        if (intent.getBooleanExtra(ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false)) {
+            intent.removeExtra(ProjectionNotification.EXTRA_OPEN_AA_SETTINGS)
+            openAndroidAuto()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        readSetup()
+        learnDashName()
+        forgetRemovalFromRecents()
+        // Back from Android Auto's settings, where its server may have been switched on: dial now, not at the end of the wait.
+        if (leftForAndroidAuto) AaDialNow.now()
+        leftForAndroidAuto = false
+    }
+
+    /** The rider is back: a map swiped away from the recent apps may be brought back again if Android closes it later. */
+    private fun forgetRemovalFromRecents() {
+        val context = applicationContext
+        thread(name = "resume-book") { runCatching { ProjectionResumeBook.open(context).reopened() } }
+    }
+
+    private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun readSetup() {
+        val pairing = DashPairing.open(this)
+        setup = SetupUi(
+            permissions = PERMISSIONS.filter { it != Manifest.permission.ACCESS_COARSE_LOCATION }.all(::granted),
+            battery = BatteryWatch.read(this).exempt,
+            notifications = packageName in NotificationManagerCompat.getEnabledListenerPackages(this),
+            androidAutoInstalled = AndroidAuto.installedVersion(this) != null,
+            saverMap = SettingsStore.open(this).load().saverMap,
+            dashName = pairing.ssid,
+            dashPassword = pairing.password,
+        )
+    }
+
+    /** Android shows the Wi-Fi list only to an app on the screen, so the dash's name is learned here and is known by the time the map starts. */
+    private fun learnDashName() {
+        if (!PhonePlace.mayScan(this)) return
+        val wifi = DashWifiManager(this, lifecycleScope)
+        thread(name = "dash-name") {
+            val pairing = DashPairing.open(this)
+            val learned = DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { pairing.ssid = it }).learn()
+            if (learned != null) DashWifiSuggestions.sync(this)
+        }
+    }
+
+    private fun forgetDash() {
+        ProjectionService.stop(this)
+        DashPairing.open(this).forget()
+        com.reau.app.dash.DashReadings.clear()
+        DashWifiSuggestions.syncSoon(this)
+        readSetup()
+    }
+
+    private fun openAndroidAuto() {
+        AndroidAutoStore.open(this, say = { RideDiagnostics.log("aa-server", it) })
+        leftForAndroidAuto = true
+    }
+
+    private fun open(page: Intent) {
+        runCatching { startActivity(page) }.onFailure { RideDiagnostics.log("ui", "a page of Android did not open: $it") }
+    }
+
+    private companion object {
+        val PERMISSIONS = StartAsks.LOCATION + listOfNotNull(StartAsks.NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU })
+    }
+}

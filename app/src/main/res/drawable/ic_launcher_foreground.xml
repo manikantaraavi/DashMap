@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The map's arrow. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="13" android:strokeLineJoin="round" android:pathData="M54,35 L69,70 L54,62.5 L39,70 Z"/>
+    <path android:fillColor="#FFFF4B2B" android:strokeColor="#FFFF4B2B" android:strokeWidth="4.5" android:strokeLineJoin="round" android:pathData="M54,35 L69,70 L54,62.5 L39,70 Z"/>
+</vector>

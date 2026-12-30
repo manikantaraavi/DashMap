@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DashMap</string>
+    <!-- What the phone shows as the app's name (launcher, Quick Settings tile, settings): the Dev build (src/debug) says "DashMap Dev". The name inside the app stays app_name. -->
+    <string name="app_label" translatable="false">@string/app_name</string>
+    <string name="status_stopped">Stopped</string>
+
+    <!-- The projection's ongoing notification (ProjectionService, ProjectionNotification). -->
+    <string name="notif_channel_name">Projection on the dash</string>
+    <string name="notif_channel_desc">Shows whether the picture is going to the dash and lets you turn off the projection</string>
+    <string name="notif_title_preparing">Preparing</string>
+    <string name="notif_text_preparing">Starting the service</string>
+    <string name="notif_title_connecting">Connecting</string>
+    <string name="notif_text_connecting">Waiting for Android Auto and the dash</string>
+    <string name="notif_text_connecting_wallpaper">Waiting for the dash</string>
+    <string name="notif_title_server_off">Android Auto server off</string>
+    <string name="notif_text_server_off">Turn on \"Start head unit server\" in Android Auto’s developer settings</string>
+    <string name="notif_title_unresponsive">Android Auto stuck</string>
+    <string name="notif_text_unresponsive">It accepts connections but doesn’t respond: stop and start its head unit server in Android Auto’s ⋮ menu</string>
+    <string name="notif_title_closing_previous">Android Auto closing the previous session</string>
+    <string name="notif_text_closing_previous">It takes up to a minute; DashMap tries again on its own</string>
+    <string name="notif_title_no_video">Android Auto has no picture</string>
+    <string name="notif_text_no_video">The dash stays black: force stop Android Auto</string>
+    <string name="notif_title_dash_lost">Dash lost</string>
+    <string name="notif_text_dash_lost">The connection to the dash dropped. DashMap comes back by itself; if it takes over a minute with the motorcycle on, turn it off and on with the key</string>
+    <string name="notif_alert_channel_name">Dash alerts</string>
+    <string name="notif_alert_channel_desc">Warns with sound and vibration when the dash or the phone needs something from you, such as turning the ignition off and on, or the phone being too hot</string>
+    <string name="notif_title_dash_stuck">The dash’s Wi-Fi is stuck</string>
+    <string name="notif_text_dash_stuck">The dash is on but not accepting the connection. Turn the motorcycle’s ignition off, wait about 20 seconds and turn it on again (a quick off and on does not clear it); DashMap reconnects by itself</string>
+    <string name="notif_title_phone_hot">Phone is hot</string>
+    <string name="notif_text_phone_hot">The phone is hot (%1$d °C). Take it out of the sun or a closed pocket, or unplug the charger, so it does not slow down</string>
+    <string name="notif_title_battery_low">Battery low</string>
+    <string name="notif_text_battery_low">Battery at %1$d%% — the phone may shut down during the ride. Plug in the charger.</string>
+    <string name="notif_title_wifi_off">Phone Wi-Fi is off</string>
+    <string name="notif_text_wifi_off">Phone Wi-Fi is off: turn on Wi-Fi to connect to the dash</string>
+    <string name="notif_title_bind_refused">Android is refusing the dash’s network</string>
+    <string name="notif_text_bind_refused">Android refused the dash’s Wi-Fi several times in a row. Turn off any VPN and the automatic switch between Wi-Fi and mobile data; if it goes on, turn the phone’s Wi-Fi off and on. DashMap keeps trying</string>
+    <string name="notif_title_no_dash_stopped">Projection turned off</string>
+    <plurals name="notif_text_no_dash_stopped">
+        <item quantity="one">The dash was gone for %1$d minute, so DashMap stopped. Turn it on again when the bike is on</item>
+        <item quantity="other">The dash was gone for %1$d minutes, so DashMap stopped. Turn it on again when the bike is on</item>
+    </plurals>
+    <string name="notif_title_dash_searching">Looking for the dash</string>
+    <string name="notif_text_dash_searching">Trying to join the dash’s Wi-Fi</string>
+    <string name="notif_text_dash_join_ask">Android may ask to connect to the dash: tap Connect</string>
+    <string name="notif_title_image_stale">No new picture</string>
+    <string name="notif_text_image_stale">Android Auto stopped sending pictures while you ride: the dash shows the last one</string>
+    <string name="notif_title_streaming">Streaming</string>
+    <string name="notif_text_streaming">Android Auto on the dash</string>
+    <string name="notif_title_network_server">Network server</string>
+    <string name="notif_text_network_server">Android Auto in the browser, no dash</string>
+    <string name="notif_title_dash_taken">Another app has the dash</string>
+    <string name="notif_text_dash_taken">Turn off the other app’s streaming; DashMap tries again on its own</string>
+    <string name="notif_text_dash_taken_alert">Another app is using the dash connection. Close it so DashMap can come back.</string>
+    <string name="notif_title_dash_silent">Dash not responding</string>
+    <string name="notif_text_dash_silent">The dash stopped responding. If it does not come back, turn the ignition off, wait about 20 seconds and turn it on again.</string>
+    <string name="notif_title_card">Wallpaper on the dash</string>
+    <string name="notif_text_card">Still image, no Android Auto</string>
+    <string name="notif_text_stopping">Turning off</string>
+    <string name="notif_title_stopping">Turning off…</string>
+    <string name="notif_text_stopping_now">Letting go of Android Auto and the dash</string>
+    <string name="notif_action_stop">Turn off</string>
+    <string name="notif_action_mark">Mark</string>
+    <string name="notif_action_recover">Recover picture</string>
+    <string name="recover_question_title">Did the picture come back?</string>
+    <string name="recover_question_text">Answer when you can. Try Recover; if the picture does not come back, turn the projection off and on; if it still does not, turn the bike off.</string>
+    <string name="recover_yes">Yes</string>
+    <string name="recover_no">No</string>
+    <string name="share_logs_title">Share DashMap logs</string>
+    <string name="share_logs_none">No logs to share yet</string>
+    <string name="share_logs_no_space">Not enough free space on the phone to prepare the logs</string>
+
+    <!-- The main screen (ui/MainScreen, ScreenText). -->
+    <string name="notif_title_dash_name_needed">Full dash Wi-Fi name missing</string>
+    <string name="notif_text_dash_name_needed">Open DashMap and type the full name in Bike data</string>
+
+    <!-- Dash Wi-Fi errors (DashWifiManager). -->
+    <string name="dash_err_ssid_not_found">Dash Wi-Fi \'%1$s\' not found nearby — check that it’s on and in range</string>
+    <string name="dash_err_auth_failed">The dash Wi-Fi \'%1$s\' is in range, but Android did not finish joining it (the phone may be slow to join with the screen off, the Android prompt may have been declined, or the password may be wrong). DashMap tries again by itself</string>
+    <string name="dash_err_not_found_or_password">Couldn’t connect to \'%1$s\' — network not found or wrong password</string>
+    <string name="dash_err_dash_stuck">The dash Wi-Fi \'%1$s\' is refusing the connection. If the password is still the dash’s default one, the dash has frozen: turn the motorcycle off with the ignition key, wait about 20 seconds and turn it back on; DashMap keeps trying on its own</string>
+    <string name="dash_err_wifi_lost">Dash Wi-Fi lost — reconnecting…</string>
+    <string name="dash_err_link_lost">Connection lost — reconnecting…</string>
+    <!-- The joystick page -->
+    <string name="perm_battery_title">Exempt from battery optimization</string>
+    <string name="perm_battery_why">Without this, Android may pause DashMap with the screen off and the projection drops. It isn’t a permission: it’s the list of apps Android lets run in the background.</string>
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_why">Shows the pinned projection notification with its Turn off button, asked when you turn on the projection (Android 13 or newer).</string>
+    <string name="perm_answer_calls_title">Answer calls</string>
+    <string name="perm_answer_calls_why">Answers and hangs up calls with the dash joystick, with the \"Answer calls\" switch on.</string>
+    <string name="perm_phone_state_title">Phone state</string>
+    <string name="perm_phone_state_why">Tells DashMap whether the phone rings or is in a call, so the joystick acts at the right time, and the network generation (4G, 5G) for the dash, without reading numbers or calls.</string>
+    <string name="perm_microphone_title">Microphone</string>
+    <string name="perm_microphone_why">Carries your voice from the helmet’s Bluetooth headset (or the phone) to Android Auto for Gemini, with the \"Gemini\" switch on, and DashMap doesn’t store the audio.</string>
+    <string name="perm_location_title">Location (approximate and precise)</string>
+    <string name="perm_location_why">Lets DashMap find the dash in the Wi-Fi list behind another app; with \"Use location\", the position rounded to 11 km for sun and weather, and the GPS heading on the ring.</string>
+    <string name="perm_internet_title">Open network connections</string>
+    <string name="perm_internet_why">Android requires it for any connection, but DashMap uses the internet only for the optional weather (Open-Meteo) and the update check (GitHub), when you tap or once a day.</string>
+    <string name="perm_network_state_title">View networks</string>
+    <string name="perm_network_state_why">Know whether the dash Wi-Fi is connected and notice when it drops, to reconnect.</string>
+    <string name="perm_wifi_state_title">View Wi-Fi</string>
+    <string name="perm_wifi_state_why">Find the dash network (the name starts with RE_) and check which Wi-Fi the phone is connected to.</string>
+    <string name="perm_change_wifi_title">Connect to Wi-Fi</string>
+    <string name="perm_change_wifi_why">Ask Android to connect to the dash Wi-Fi and, with automatic connection on, leave it as a suggested network.</string>
+    <string name="perm_change_network_title">Use the dash network</string>
+    <string name="perm_change_network_why">Ask Android for the dash network, even without internet, and tie the dash connection to it; the rest of the phone stays on 4G.</string>
+    <string name="perm_foreground_title">Foreground service</string>
+    <string name="perm_foreground_why">The projection runs as a foreground service, with the pinned notification, so it keeps going with the screen off.</string>
+    <string name="perm_foreground_device_title">Connected device service</string>
+    <string name="perm_foreground_device_why">The service type Android has required for the projection since Android 14: the motorcycle’s dash is a connected device.</string>
+    <string name="perm_foreground_location_title">Location service</string>
+    <string name="perm_foreground_location_why">The same service with the location type: without it, behind another app or with the screen off, Android gives DashMap no Wi-Fi list and no GPS position.</string>
+    <string name="perm_foreground_mic_title">Microphone service</string>
+    <string name="perm_foreground_mic_why">The same service with the microphone type, only for Gemini by joystick: without it Android delivers silence with the screen off.</string>
+    <string name="perm_wake_lock_title">Keep the phone awake</string>
+    <string name="perm_wake_lock_why">Keep the processor and Wi-Fi awake with the screen off while the projection is on; released when it turns off.</string>
+    <string name="perm_audio_settings_title">Audio settings</string>
+    <string name="perm_audio_settings_why">Choose the Bluetooth headset’s microphone for Gemini by joystick.</string>
+    <string name="perm_battery_request_title">Ask to leave battery optimization</string>
+    <string name="perm_battery_request_why">Lets DashMap show Android’s request to leave battery optimization, and on its own it changes nothing.</string>
+    <string name="perm_library_title">Internal library permission</string>
+    <string name="perm_library_why">Added by an Android library (AndroidX) that DashMap uses, to protect the app’s internal notices, and it gives access to nothing on the phone.</string>
+    <!-- The redesign's main screen. -->
+    <string name="stale_badge">PICTURE STUCK</string>
+    <string name="waiting_badge">Waiting for Android Auto</string>
+    <!-- The launcher shortcut (long press on the icon) that switches the projection on (QuickStart). -->
+    <string name="quick_start_label">Turn on</string>
+    <string name="quick_start_long_label">Turn DashMap on</string>
+
+    <!-- The redesign's settings: short titles and lines; the long texts above go whole to the (i). -->
+    <string name="title_rain_now">Raining now</string>
+    <string name="title_rain_until">Rain for %1$s min</string>
+    <string name="title_rain_soon">Rain in %1$s min</string>
+    <string name="title_thunder_now">Thunder</string>
+    <string name="title_thunder_soon">Thunder in %1$s min</string>
+    <string name="title_wind">Wind %1$s %2$s</string>
+    <string name="title_temps">Min %1$s° Max %2$s°</string>
+    <string name="title_temps_now">Now %1$s°</string>
+    <string name="title_uv_high">UV %1$s high</string>
+    <string name="title_uv_very_high">UV %1$s very high</string>
+    <string name="title_uv_extreme">UV %1$s extreme</string>
+    <string name="title_sunset">Sunset %1$s</string>
+    <string name="title_sunrise">Sunrise %1$s</string>
+    <string name="title_air">Air AQI %1$s</string>
+    <string name="title_battery">Battery %1$s%%</string>
+    <string name="title_battery_charging">Charging %1$s%%</string>
+    <string name="ring_in">in</string>
+    <string name="ring_minutes">min</string>
+    <string name="ring_until">until</string>
+    <string name="ring_raining">raining</string>
+    <string name="ring_no_rain">dry</string>
+    <string name="ring_sky_clear">clear</string>
+    <string name="ring_sky_partly">clouds</string>
+    <string name="ring_sky_cloudy">cloudy</string>
+    <string name="ring_sky_fog">fog</string>
+    <string name="ring_sky_drizzle">drizzle</string>
+    <string name="ring_sky_rain">rain</string>
+    <string name="ring_sky_snow">snow</string>
+    <string name="ring_thunder">storm</string>
+    <string name="ring_uv">UV</string>
+    <string name="ring_aqi">AQI</string>
+    <string name="ring_charging">charging</string>
+    <string name="ring_on_battery">battery</string>
+    <string name="ring_saver">saver</string>
+    <string name="ring_airplane">airplane</string>
+    <string name="ring_offline">no network</string>
+    <string name="ring_mobile">mobile</string>
+    <string name="ring_satellite">satellite</string>
+    <string name="ring_satellites">sat</string>
+    <string name="ring_no_gps">no GPS</string>
+    <string name="web_viewers_none">No browsers connected</string>
+    <string name="web_viewers_one">1 browser connected</string>
+    <string name="web_viewers_many">%1$d browsers connected</string>
+
+    <!-- Android Auto 17.3 or older, asked to dial in, never did (old apps) -->
+    <string name="notif_title_not_calling">Android Auto didn’t call</string>
+    <string name="notif_text_not_calling">Open Android Auto, finish its setup, then turn DashMap off and on again</string>
+
+    <string name="action_wifi_on">Turn on Wi-Fi</string>
+    <string name="voice_dash_gone">Dash disconnected. Turn the motorcycle off, wait 20 seconds, then on.</string>
+    <string name="voice_dash_back">Dash is back.</string>
+    <string name="voice_phone_hot">Phone is hot. Take it out of the sun or a closed pocket.</string>
+    <string name="voice_wifi_off">Phone Wi-Fi is off.</string>
+    <string name="voice_app_back">DashMap is back.</string>
+    <!-- The action echo and the joystick legend: the same short names (at most 19 characters, Latin-1, as the dash reads the street name) in the dash’s gold band and on its video -->
+    <string name="echo_wheel_previous">Previous item</string>
+    <string name="echo_wheel_next">Next item</string>
+    <string name="echo_confirm">Confirm</string>
+    <string name="echo_back">Back</string>
+    <string name="echo_home">Apps menu</string>
+    <string name="echo_play_pause">Play/pause</string>
+    <string name="echo_next_song">Next song</string>
+    <string name="echo_previous_song">Previous song</string>
+    <string name="echo_volume_up">Volume up</string>
+    <string name="echo_volume_down">Volume down</string>
+    <string name="echo_assistant">Gemini</string>
+    <string name="echo_zoom_in">Zoom in</string>
+    <string name="echo_zoom_out">Zoom out</string>
+    <string name="echo_swap_map_music">Map/music</string>
+    <string name="echo_swap_to_music">Music</string>
+    <string name="echo_swap_to_map">Map</string>
+    <string name="echo_info_ring">Info ring</string>
+    <string name="echo_answer_call">Answer</string>
+    <string name="echo_reject_call">Decline</string>
+    <string name="echo_end_call">Hang up</string>
+    <!-- What the dash's title says after a volume tap: the level now out of the most the phone has, the call's while a call goes on (at most 19 characters with 3-digit numbers) -->
+    <string name="volume_echo_level">Volume %1$d/%2$d</string>
+    <string name="volume_echo_call">Call %1$d/%2$d</string>
+    <!-- The volume card on the dash's video (DashMap's own, at the top): the level now out of the most the stream has; at level 0 it says "Muted" -->
+    <string name="volume_card_music">Music %1$d/%2$d</string>
+    <string name="volume_card_call">Call %1$d/%2$d</string>
+    <string name="volume_card_muted">Muted %1$d/%2$d</string>
+    <string name="call_card_answer">Answer</string>
+    <string name="call_card_decline">Decline</string>
+    <string name="call_card_on_call">On call %1$s</string>
+    <string name="call_card_end">End</string>
+    <string name="call_card_calling">Calling…</string>
+    <string name="call_card_ended">Ended · %1$s</string>
+    <string name="call_card_missed">Missed call</string>
+    <string name="battery_pill_level">Battery %1$d %%</string>
+    <string name="battery_pill_hint">Plug in the charger</string>
+    <string name="app_notice_hint">New notification</string>
+    <string name="echo_media_mode">Media mode</string>
+    <string name="echo_exit_navigation">Exit navigation</string>
+
+    <!-- The tips page ("Dicas"), opened by the lightbulb of the main screen's bar; one title and one text for each tip of Tips.ALL. -->
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi and POCO (HyperOS or MIUI)</string>
+    <string name="keepalive_brand_oppo">realme, OPPO and OnePlus (realme UI, ColorOS or OxygenOS)</string>
+    <string name="keepalive_brand_vivo">vivo and iQOO</string>
+    <string name="keepalive_brand_huawei">Huawei and Honor</string>
+    <string name="keepalive_brand_other">Your phone</string>
+    <string name="keepalive_step_lock">Lock DashMap in the recent apps: open the recent apps, press and hold DashMap’s card and tap the padlock.</string>
+    <string name="keepalive_step_xiaomi_battery">Open DashMap’s app info, tap Battery saver and choose \"No restrictions\".</string>
+    <string name="keepalive_step_autostart">Turn on Autostart for DashMap (in its app info, or in the Autostart list in the phone’s settings).</string>
+    <string name="keepalive_step_xiaomi_performance">Optional: in the phone’s Battery settings, choose the performance mode or plan, which holds back background apps less.</string>
+    <string name="keepalive_step_oppo_battery">Open DashMap’s app info, tap Battery usage and allow background activity (\"Allow background activity\").</string>
+    <string name="keepalive_step_oppo_autostart">Turn on Auto launch for DashMap (in its app info, or in the phone’s settings under Battery or Apps).</string>
+    <string name="keepalive_step_other_battery">Keep DashMap out of battery optimization: the main screen asks for it, and the permissions page shows whether it is done (\"Exempt from battery optimization\").</string>
+    <string name="keepalive_step_other_lock">If your phone can lock apps in the recent apps (a padlock on the card), lock DashMap.</string>
+    <string name="keepalive_battery_exempt">DashMap is already exempt from battery optimization, which is the first thing it asks. The steps below are the phone maker’s own, and that exemption does not replace them.</string>
+    <string name="keepalive_battery_not_exempt">DashMap is not yet exempt from battery optimization: do that first (the main screen asks for it, and the permissions page shows it). Then do the steps below, which are the phone maker’s own.</string>
+    <string name="keepalive_item_autostart">Autostart is on</string>
+    <string name="keepalive_item_background">Background activity is allowed</string>
+    <string name="keepalive_item_lock">Padlock on DashMap in the recent apps</string>
+    <string name="keepalive_item_battery">Battery is set to \"No restrictions\"</string>
+    <!-- 0.4.1: Android Auto mute after a change of the USB: the guided repair. -->
+    <string name="notif_title_aa_repair">Android Auto froze</string>
+    <string name="notif_text_aa_repair">Android Auto stopped answering after the USB changed. Tap here, then ⋮ → Stop head unit server and ⋮ → Start head unit server.</string>
+</resources>
