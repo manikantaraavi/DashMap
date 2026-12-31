@@ -3,6 +3,8 @@
 #    the run for 14 days (Actions > the run > Artifacts).
 #  - A push to main whose version (appVersionName in app/build.gradle.kts) has no release yet is also tagged and published in Releases, once
 #    the tests pass. The same version again publishes nothing.
+#  - A push to wip that passes takes the place of the one "beta" pre-release, so testers always have the same link.
+#  - What a release says is its version's section of CHANGELOG.md; a version without one does not build.
 #  - Run by hand on another branch: a test build with a throwaway key.
 #
 # Signing needs four repository secrets (Settings > Secrets and variables > Actions):
@@ -89,6 +91,11 @@ jobs:
           mkdir out
           cp app/build/outputs/apk/release/app-release.apk "out/DashMap-$VERSION.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "out/DashMap-$VERSION.apk"
+          awk -v head="## $VERSION" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > out/NOTES.md
+          if ! grep -q '[^[:space:]]' out/NOTES.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
           cd out && sha256sum "DashMap-$VERSION.apk" | tee SHA256SUMS.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -114,6 +121,38 @@ jobs:
         run: gh run download "$GITHUB_RUN_ID" --name "DashMap-$VERSION" --dir out
       - name: Publish it in Releases
         run: |
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "DashMap $VERSION" \
-            --notes "Built by GitHub Actions from the source of this version. Download **DashMap-$VERSION.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer." \
-            out/DashMap-"$VERSION".apk out/SHA256SUMS.txt
+          {
+            cat out/NOTES.md
+            printf '\n---\nDownload **DashMap-%s.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer. Built by GitHub Actions from the source of this version.\n' "$VERSION"
+          } > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "DashMap $VERSION" --notes-file notes.md \
+            "out/DashMap-$VERSION.apk" out/SHA256SUMS.txt
+
+  beta:
+    if: github.ref == 'refs/heads/wip'
+    needs: [tests, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Get the APK built above
+        run: gh run download "$GITHUB_RUN_ID" --name "DashMap-$VERSION" --dir out
+      - name: Put it in the place of the last beta
+        run: |
+          mv "out/DashMap-$VERSION.apk" out/DashMap-beta.apk
+          (cd out && sha256sum DashMap-beta.apk > SHA256SUMS.txt)
+          {
+            printf '**For testers.** It may have faults. For everyday use take the [public release](https://github.com/%s/releases/latest).\n\n' "$GITHUB_REPOSITORY"
+            printf 'It installs over the public version. To go back you have to uninstall it, which deletes the Garage: save a copy first.\n\n'
+            printf '## What is new in %s\n' "$VERSION"
+            cat out/NOTES.md
+            printf '\n---\nDownload **DashMap-beta.apk**: one file for all phones, Android 10 or newer. Something wrong? [Open an issue](https://github.com/%s/issues) and say you have beta %s.\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER"
+          } > notes.md
+          if gh release view beta > /dev/null 2>&1; then gh release delete beta --cleanup-tag --yes; fi
+          gh release create beta --target "$GITHUB_SHA" --prerelease --latest=false --title "Beta for testers: DashMap $VERSION beta $GITHUB_RUN_NUMBER" \
+            --notes-file notes.md out/DashMap-beta.apk out/SHA256SUMS.txt

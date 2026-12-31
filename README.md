@@ -47,7 +47,7 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 - A notification shows only the name of its app on the dash. DashMap never reads the message.
 - The map's voice is silent, and music that Android Auto starts by itself is paused.
 
-### 🔧 Garage (coming in 1.1.0)
+### 🔧 Garage
 
 - **What is due next**, in km or months: every line of the maintenance table in the Himalayan 450 owner's manual (India, 2023), 33 items from the chain to the fuel pump strainer. Tap one to log it, or add your own.
 - **Service plan and history**, with cost and a photo or PDF of the invoice.
@@ -83,7 +83,13 @@ everything now, use [REau](https://github.com/Murkiriel/reau) itself.
 
 ## Download
 
-Get the newest `DashMap-….apk` from [Releases](https://github.com/manikantaraavi/DashMap/releases), open it on the phone and allow the install.
+| Which | For | Branch |
+|---|---|---|
+| [**Public release**](https://github.com/manikantaraavi/DashMap/releases/latest) | everyone | `main` |
+| [Beta](https://github.com/manikantaraavi/DashMap/releases/tag/beta) | testers: newest work, may have faults | `wip` |
+| [1.0.0](https://github.com/manikantaraavi/DashMap/releases/tag/v1.0.0) | only the map, no Garage | `personal` |
+
+Download the `.apk`, open it on the phone and allow the install. What changed is in the [changelog](CHANGELOG.md).
 GitHub builds each release from the source here.
 
 **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer.
@@ -121,7 +127,7 @@ The APK is `app/build/outputs/apk/release/app-release.apk`, signed with this com
 will not install over it.
 
 GitHub does the same on every push (`.github/workflows/release.yml`): it runs the tests and keeps the APK with the run. A new version number on `main` is
-also published in Releases.
+also published in Releases, and what passes on `wip` takes the place of the beta.
 
 Branches: `main` is what passed, `wip` is work being tried out, and `personal` is the maps-only version 1.0.0, without the Garage.
 
