@@ -1,9 +1,8 @@
-# Runs every unit test on each push to main, or by hand (Actions > Tests > Run workflow).
+# Every unit test: called by "Build APK" on each push, and run on pull requests or by hand (Actions > Tests > Run workflow).
 name: Tests
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
   pull_request:
   workflow_dispatch:
 

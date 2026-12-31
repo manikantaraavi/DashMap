@@ -1,15 +1,18 @@
 # Builds the app from this source.
-#  - Push a tag such as v1.0.0: builds the APK, signs it with DashMap's key and publishes it in Releases.
-#  - Run it by hand (Actions > Build APK > Run workflow): a test build with a throwaway key, kept with the run and never published.
+#  - Every push to wip (work being tried out) or main (what passed) runs all the tests and builds an APK signed with DashMap's key. It is kept with
+#    the run for 14 days (Actions > the run > Artifacts).
+#  - A push to main whose version (appVersionName in app/build.gradle.kts) has no release yet is also tagged and published in Releases, once
+#    the tests pass. The same version again publishes nothing.
+#  - Run by hand on another branch: a test build with a throwaway key.
 #
-# A release needs four repository secrets (Settings > Secrets and variables > Actions):
+# Signing needs four repository secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 # Every release must use the same key, or Android refuses to install it over the older one.
 name: Build APK
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main, wip]
   workflow_dispatch:
 
 permissions:
@@ -17,13 +20,18 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
       version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,16 +42,17 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Read the version and check it against the tag
+      - name: Read the version and see if it is a new one
         id: version
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
           test -n "$version"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME but the app's version is $version"
-            exit 1
-          fi
+          tag=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/v$version")
+          new=false
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$tag" ]; then new=true; fi
+          echo "version $version, to be released: $new"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
 
       - name: Install the Android SDK packages
         run: |
@@ -51,11 +60,8 @@ jobs:
           (yes || true) | "$sdk" --licenses > /dev/null || true
           "$sdk" "platforms;android-36.1" "build-tools;36.0.0" > /dev/null
 
-      - name: Check that nothing private is in the source
-        run: ./gradlew --no-daemon --console=plain :app:testDebugUnitTest --tests '*PrivacyGuardTest'
-
-      - name: Build a signed release
-        if: github.ref_type == 'tag'
+      - name: Build a signed APK
+        if: github.ref_name == 'main' || github.ref_name == 'wip'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           REAU_KEYSTORE: ${{ runner.temp }}/release.keystore
@@ -72,7 +78,7 @@ jobs:
           ./gradlew --no-daemon --console=plain :app:assembleRelease
 
       - name: Build a test APK
-        if: github.ref_type != 'tag'
+        if: github.ref_name != 'main' && github.ref_name != 'wip'
         run: ./gradlew --no-daemon --console=plain :app:assembleRelease -PreauDebugSigned=true
 
       - name: Name and check the APK
@@ -92,8 +98,8 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.ref_type == 'tag'
-    needs: build
+    if: needs.build.outputs.new == 'true'
+    needs: [tests, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -107,6 +113,6 @@ jobs:
         run: gh run download "$GITHUB_RUN_ID" --name "DashMap-$VERSION" --dir out
       - name: Publish it in Releases
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "DashMap $VERSION" \
-            --notes "Built by GitHub Actions from the source at this tag. Download **DashMap-$VERSION.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer." \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "DashMap $VERSION" \
+            --notes "Built by GitHub Actions from the source of this version. Download **DashMap-$VERSION.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer." \
             out/DashMap-"$VERSION".apk out/SHA256SUMS.txt
