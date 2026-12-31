@@ -18,13 +18,22 @@ class FitFollowerTest {
     private fun follower(settings: DashMapSettings?) = FitFollower({ settings }, { remapped += it }, { said += it })
 
     @Test
-    fun `only the menu takes the apps' fit, whatever fit was kept for it`() {
+    fun `the menu and the apps show whole, whatever fit was kept for the menu`() {
         val s = DashMapSettings(menuFit = menu)
         val f = follower(s)
         f.on(AaScreen.MENU)
         f.on(AaScreen.APPS)
-        assertEquals(listOf(s.mapping, s.navMapping), remapped)
+        assertEquals(listOf(s.mapping, s.mapping), remapped)
         assertTrue(said.first(), said.first().contains("app menu"))
+    }
+
+    @Test
+    fun `with every app filling the dash, the apps take the map's fit and the menu still shows whole`() {
+        val s = DashMapSettings(menuFit = menu, fillApps = true)
+        val f = follower(s)
+        f.on(AaScreen.MENU)
+        f.on(AaScreen.APPS)
+        assertEquals(listOf(s.mapping, s.navMapping), remapped)
     }
 
     @Test
@@ -33,7 +42,7 @@ class FitFollowerTest {
         val f = follower(s)
         f.on(AaScreen.NAV)
         f.on(AaScreen.APPS)
-        assertEquals(listOf(s.navMapping, s.navMapping), remapped)
+        assertEquals(listOf(s.navMapping, s.mapping), remapped)
         assertTrue(said.toString(), "navigation" in said[0] && "the apps" in said[1])
     }
 
