@@ -16,7 +16,11 @@ concurrency:
 jobs:
   unit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,13 +37,19 @@ jobs:
           (yes || true) | "$sdk" --licenses > /dev/null || true
           "$sdk" "platforms;android-36.1" "build-tools;36.0.0" > /dev/null
 
-      - name: Run every unit test
-        run: ./gradlew --no-daemon --console=plain --continue :app:testDebugUnitTest
+      - name: Run this part of the unit tests
+        run: ./gradlew --no-daemon --console=plain --continue :app:testDebugUnitTest -PtestShard=${{ matrix.part }}/4
+
+      - name: Count them
+        if: always()
+        run: |
+          cat app/build/test-results/testDebugUnitTest/*.xml | grep -o '<testsuite [^>]*' | sed 's/.* tests="\([0-9]*\)".*/\1/' |
+            awk '{n += $1} END {print "TESTS RUN IN THIS PART: " n " in " NR " classes"}'
 
       - name: Keep the report when a test fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-report
+          name: test-report-${{ matrix.part }}
           path: app/build/reports/tests/
           retention-days: 7

@@ -274,6 +274,10 @@ tasks.register<JavaExec>("detektBaseline") {
 // Unit test failures print their message and stack in the build log, so a failure on a CI runner can be read
 // without the HTML report.
 tasks.withType<Test>().configureEach {
+    // -PtestShard=2/4 runs the second of four parts, so GitHub can run them side by side. A class goes by its name, so each one is in exactly one part.
+    providers.gradleProperty("testShard").orNull?.split("/")?.map { it.toInt() }?.let { (part, parts) ->
+        exclude { file -> file.name.endsWith(".class") && Math.floorMod(file.name.substringBefore(".class").substringBefore("$").hashCode(), parts) != part - 1 }
+    }
     // Tests that read files from the disk (DefaultsDocsTest, CreditsTest, NumbersAsciiTest, FixedProfilesTest, TermsTest,
     // PrivacyGuardTest, SpellingTest, the strings and the manifest ones): Gradle does not know they do, so a changed sentence of
     // docs/, NOTICE, a README or a comment in a .kt left the test "up to date" without running it. These are what they read.
