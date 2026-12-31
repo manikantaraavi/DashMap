@@ -114,6 +114,7 @@ class HomeActions(
     val onToggle: () -> Unit = {},
     val onSetup: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onGarage: () -> Unit = {},
     val onAndroidAuto: () -> Unit = {},
     val onWifi: () -> Unit = {},
     val onPermissions: () -> Unit = {},
@@ -127,7 +128,7 @@ class HomeActions(
 )
 
 private val EDGE = 20.dp
-private val WIDE = 480.dp
+internal val WIDE = 480.dp
 private val DIAL = 300.dp
 private const val WORDS_MS = 180
 private const val NANOS_PER_MS = 1_000_000f
@@ -143,7 +144,7 @@ private val DAY = MapInk(
 
 /** The map behind everything, and the glass that lies on it. */
 @Composable
-private fun OverMap(content: @Composable BoxScope.() -> Unit) {
+internal fun OverMap(content: @Composable BoxScope.() -> Unit) {
     val picture = rememberGraphicsLayer()
     val ink = if (isSystemInDarkTheme()) NIGHT else DAY
     Box(Modifier.fillMaxSize().background(ink.ground)) {
@@ -156,16 +157,20 @@ private fun OverMap(content: @Composable BoxScope.() -> Unit) {
 
 /** The glass's own tint: enough of the ground's colour for the words to read over any part of the map. */
 @Composable
-private fun tint(): Color = if (isSystemInDarkTheme()) Color(0x990D1524) else Color(0xB8FFFFFF)
+internal fun tint(): Color = if (isSystemInDarkTheme()) Color(0x990D1524) else Color(0xB8FFFFFF)
 
 /** The whole app in one look: the dash in small, what is going on in words, and one dock of glass with the two sides and the button. */
 @Composable
-fun HomeScreen(p: Projection, setup: SetupUi, actions: HomeActions) = OverMap {
+fun HomeScreen(p: Projection, setup: SetupUi, garageDue: Boolean, actions: HomeActions) = OverMap {
     val said = HomeText.of(p.headline)
     val sideways = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopBar(stringResource(R.string.app_name)) {
-            RoundButton(R.drawable.ic_ms_tune, R.string.setup_title, actions.onSetup, Modifier.testTag("setup"), dot = setup.left > 0)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val garage = if (garageDue) R.string.garage_title_due else R.string.garage_title
+                RoundButton(R.drawable.ic_ms_garage_home, garage, actions.onGarage, Modifier.testTag("garage"), dot = garageDue)
+                RoundButton(R.drawable.ic_ms_tune, R.string.setup_title, actions.onSetup, Modifier.testTag("setup"), dot = setup.left > 0)
+            }
         }
         if (sideways) {
             Row(Modifier.weight(1f).padding(bottom = 12.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
@@ -289,7 +294,7 @@ private fun Toggle(on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun TopBar(title: String, button: @Composable () -> Unit) = Row(
+internal fun TopBar(title: String, button: @Composable () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
 ) {
     Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -305,7 +310,7 @@ private fun Modifier.focusRing(touch: MutableInteractionSource, radius: Dp): Mod
 
 /** A button gives a little under the finger. */
 @Composable
-private fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+internal fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
     val size by animateFloatAsState(if (down && !motionOff()) PRESSED else 1f, spring(Spring.DampingRatioMediumBouncy), label = "press")
@@ -313,7 +318,7 @@ private fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifi
 }
 
 @Composable
-private fun RoundButton(@DrawableRes icon: Int, @StringRes name: Int, onClick: () -> Unit, modifier: Modifier = Modifier, dot: Boolean = false) =
+internal fun RoundButton(@DrawableRes icon: Int, @StringRes name: Int, onClick: () -> Unit, modifier: Modifier = Modifier, dot: Boolean = false) =
     Box(modifier.press(onClick = onClick)) {
         Box(Modifier.size(52.dp).glass(26.dp, tint()), Alignment.Center) {
             Icon(painterResource(icon), stringResource(name), Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurface)
@@ -456,7 +461,7 @@ private fun SaverMap(on: Boolean, change: (Boolean) -> Unit) = Row(
 
 /** An icon in a round: solid when it waits for the rider. */
 @Composable
-private fun Badge(@DrawableRes icon: Int, solid: Color? = null) {
+internal fun Badge(@DrawableRes icon: Int, solid: Color? = null) {
     val scheme = MaterialTheme.colorScheme
     Box(Modifier.size(48.dp).background(solid ?: scheme.onSurface.copy(alpha = 0.10f), CircleShape), Alignment.Center) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint = if (solid != null) scheme.onPrimary else scheme.onSurface)

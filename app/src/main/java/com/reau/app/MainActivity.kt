@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.reau.app.settings.SettingsStore
@@ -30,6 +31,7 @@ import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashWifiManager
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.garage.GarageStore
 import com.reau.app.service.AaDialNow
 import com.reau.app.service.Phase
 import com.reau.app.service.PhonePlace
@@ -40,18 +42,29 @@ import com.reau.app.service.QuickStart
 import com.reau.app.service.WifiPanel
 import com.reau.app.settings.StartAsks
 import com.reau.app.ui.BatteryWatch
+import com.reau.app.ui.GarageActions
+import com.reau.app.ui.GarageScreen
 import com.reau.app.ui.HomeActions
 import com.reau.app.ui.HomeScreen
 import com.reau.app.ui.SetupScreen
 import com.reau.app.ui.SetupUi
 import com.reau.app.ui.theme.DashMapTheme
 import com.reau.app.util.DiagnosticsExport
+import java.time.LocalDate
 import kotlin.concurrent.thread
 
-/** DashMap's one activity: the home screen and the setup. The map itself runs in [ProjectionService]; this switches it on and off. */
+/** DashMap's one activity: the home screen, the setup and the garage. The map itself runs in [ProjectionService]; this switches it on and off. */
 class MainActivity : ComponentActivity() {
     private var setup by mutableStateOf(SetupUi())
     private var leftForAndroidAuto = false
+    private val garageStore by lazy { GarageStore.open(this) }
+    private val garageActions by lazy {
+        GarageActions(
+            change = { edit -> garageStore.change(failed = { say(R.string.garage_not_saved) }, edit) },
+            keep = ::keepFile,
+            view = ::viewFile,
+        )
+    }
 
     // The map starts whatever was answered: without the location the dash is still found by a name typed in the setup.
     private val askThenStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -82,18 +95,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         lifecycle.addObserver(dashSearch)
         pairingWatch
+        garageStore.load()
         if (savedInstanceState == null) handle(intent)
         setContent {
             val projection by ProjectionService.projection.collectAsStateWithLifecycle()
-            var inSetup by rememberSaveable { mutableStateOf(false) }
-            val actions = actions(open = { inSetup = true }, close = { inSetup = false })
+            val garage by garageStore.garage.collectAsStateWithLifecycle()
+            var page by rememberSaveable { mutableStateOf(Page.HOME) }
+            val actions = actions { page = it }
             DashMapTheme {
                 Surface {
-                    if (inSetup) {
-                        BackHandler { inSetup = false }
-                        SetupScreen(setup, BuildConfig.VERSION_NAME, actions)
-                    } else {
-                        HomeScreen(projection, setup, actions)
+                    BackHandler(page != Page.HOME) { page = Page.HOME }
+                    when (page) {
+                        Page.HOME -> HomeScreen(projection, setup, garage?.needsYou(LocalDate.now()) == true, actions)
+                        Page.SETUP -> SetupScreen(setup, BuildConfig.VERSION_NAME, actions)
+                        Page.GARAGE -> GarageScreen(garage, garageActions, actions.onBack)
                     }
                 }
             }
@@ -111,10 +126,11 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun actions(open: () -> Unit, close: () -> Unit) = HomeActions(
+    private fun actions(go: (Page) -> Unit) = HomeActions(
         onToggle = ::toggle,
-        onSetup = open,
-        onBack = close,
+        onSetup = { go(Page.SETUP) },
+        onBack = { go(Page.HOME) },
+        onGarage = { go(Page.GARAGE) },
         onAndroidAuto = ::openAndroidAuto,
         onWifi = { WifiPanel.open(this) },
         onPermissions = { askPermissions.launch(PERMISSIONS.toTypedArray()) },
@@ -234,9 +250,34 @@ class MainActivity : ComponentActivity() {
         leftForAndroidAuto = true
     }
 
+    /** An invoice or a paper picked by the rider is copied in, so it is still here when the first one is moved or deleted. */
+    private fun keepFile(from: Uri, done: (String) -> Unit) {
+        val extension = when (contentResolver.getType(from)) {
+            "application/pdf" -> "pdf"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        garageStore.keep(extension, { contentResolver.openInputStream(from) }) { name ->
+            if (name == null) say(R.string.garage_file_failed) else runOnUiThread { done(name) }
+        }
+    }
+
+    private fun viewFile(name: String) {
+        val type = if (name.endsWith(".pdf")) "application/pdf" else "image/*"
+        runCatching {
+            val file = FileProvider.getUriForFile(this, "$packageName.fileprovider", garageStore.file(name))
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }.onFailure { say(R.string.garage_file_no_app) }
+    }
+
+    private fun say(text: Int) = runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+
     private fun open(page: Intent) {
         runCatching { startActivity(page) }.onFailure { RideDiagnostics.log("ui", "a page of Android did not open: $it") }
     }
+
+    private enum class Page { HOME, SETUP, GARAGE }
 
     private companion object {
         val PERMISSIONS = StartAsks.LOCATION + listOfNotNull(StartAsks.NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU })

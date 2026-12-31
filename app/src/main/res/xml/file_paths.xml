@@ -2,4 +2,6 @@
 <paths>
     <!-- The logs zip (DiagnosticsExport) shared from Ajustes. -->
     <cache-path name="shared" path="shared/" />
+    <!-- An invoice or a paper of the garage, opened in the rider's own viewer. -->
+    <files-path name="garage" path="garage/" />
 </paths>

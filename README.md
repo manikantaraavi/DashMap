@@ -47,6 +47,15 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 - A notification shows only the name of its app on the dash. DashMap never reads the message.
 - The map's voice is silent, and music that Android Auto starts by itself is paused.
 
+### 🔧 Garage (coming in 1.1.0)
+
+- **What is due next**, in km or months: chain, oil, air filter, brakes, valves, coolant and more, set from the Himalayan 450 owner's manual (India, 2023). Add your own.
+- **Service plan and history**, with cost and a photo or PDF of the invoice.
+- **Fuel diary**: km per litre from full tank to full tank, and the last 30 days' spend.
+- **Glovebox**: insurance, PUC and RC with their end dates, the bike's numbers, and tyre pressure, oil and fluids at a glance.
+- Everything stays on the phone and nothing runs in the background, so it costs no battery. A dot on the Garage button says something is due.
+- Uninstalling the app deletes these records: there is no backup yet.
+
 ### 👆 Simple
 
 - One button: **Start**, then **hold to stop**. Stop ends the Android Auto session, and the Google Maps route too if App names is allowed.
@@ -111,11 +120,15 @@ JDK 21 and the Android SDK (platform 36.1, build tools 36.0.0), with `sdk.dir` i
 The APK is `app/build/outputs/apk/release/app-release.apk`, signed with this computer's debug key: keep `~/.android/debug.keystore`, or a later build
 will not install over it.
 
-GitHub does the same (`.github/workflows/release.yml`): pushing a tag such as `v1.0.0` builds, signs and publishes the APK in Releases.
+GitHub does the same on every push (`.github/workflows/release.yml`): it runs the tests and keeps the APK with the run. A new version number on `main` is
+also published in Releases.
+
+Branches: `main` is what passed, `wip` is work being tried out, and `personal` is the maps-only version 1.0.0, without the Garage.
 
 ## Code
 
-- `ui/HomeScreen.kt`, `ui/HomeText.kt`, `MainActivity.kt`: the two screens.
+- `ui/HomeScreen.kt`, `ui/HomeText.kt`, `MainActivity.kt`: the home screen and the setup.
+- `garage/`, `ui/GarageScreen.kt`, `ui/GarageSheet.kt`: the bike's services, fuel and papers.
 - `settings/MapsOnly.kt`: what is switched off for a maps-only, battery-saving app.
 - `service/NotificationRules.kt`, `service/NotificationApps.kt`: which notifications show, by app name only.
 - The code's package stays `com.reau.app`: the generated protobuf code carries it. The app the phone sees is `com.dashmap.app`.

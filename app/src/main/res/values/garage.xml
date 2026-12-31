@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The garage: services, fuel and papers of the bike. -->
+<resources>
+    <string name="garage_title">Garage</string>
+    <string name="garage_title_due">Garage, something is due</string>
+    <string name="garage_opening">Opening…</string>
+    <string name="garage_not_saved">Not saved. Is the phone’s storage full?</string>
+    <string name="garage_file_failed">Couldn’t add the file. The limit is 30 MB.</string>
+    <string name="garage_file_no_app">No app here can open this file</string>
+
+    <string name="garage_odometer">Odometer</string>
+    <string name="garage_odometer_first">Set it to see what is due</string>
+    <string name="garage_update">Update</string>
+    <string name="garage_km">%1$s km</string>
+    <string name="garage_tab_service">Service</string>
+    <string name="garage_tab_fuel">Fuel</string>
+    <string name="garage_tab_papers">Glovebox</string>
+
+    <string name="garage_next">Next up</string>
+    <string name="garage_mark_done">Mark done</string>
+    <string name="garage_plan">Service plan</string>
+    <string name="garage_free">Free</string>
+    <string name="garage_done">Done</string>
+    <string name="garage_mark">Mark</string>
+    <string name="garage_invoice">Invoice</string>
+    <string name="garage_add_plan">Add service</string>
+    <string name="garage_parts">Look after</string>
+    <string name="garage_parts_note">From the owner’s manual</string>
+    <string name="garage_add_part">Add item</string>
+    <string name="garage_log">History</string>
+    <string name="garage_log_empty">Nothing yet. Log a service to start.</string>
+    <string name="garage_log_service">Log a service</string>
+    <string name="garage_company">Service centre</string>
+    <string name="garage_diy">Myself</string>
+
+    <string name="garage_every_km">Every %1$s km</string>
+    <string name="garage_every_months">Every %1$d mo</string>
+    <string name="garage_every_both">Every %1$s km or %2$d mo</string>
+    <string name="garage_at_km">At %1$s km</string>
+    <string name="garage_at_months">At %1$d mo</string>
+    <string name="garage_at_both">At %1$s km or %2$d mo</string>
+    <string name="garage_not_logged">Not logged</string>
+    <string name="garage_due_now">Due now</string>
+    <string name="garage_in_km">In %1$s km</string>
+    <string name="garage_late_km">Late by %1$s km</string>
+    <string name="garage_in_months">In %1$d mo</string>
+    <string name="garage_late_months">Late by %1$d mo</string>
+    <plurals name="garage_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="garage_late_days">
+        <item quantity="one">Late by %1$d day</item>
+        <item quantity="other">Late by %1$d days</item>
+    </plurals>
+
+    <string name="garage_economy">Average</string>
+    <string name="garage_economy_value">%1$s km/l</string>
+    <string name="garage_economy_none">Log two full tanks to see it</string>
+    <string name="garage_spent">Spent, 30 days</string>
+    <string name="garage_filled">Fuel, 30 days</string>
+    <string name="garage_litres">%1$s L</string>
+    <string name="garage_fills">Fill-ups</string>
+    <string name="garage_add_fill">Add fill-up</string>
+    <string name="garage_fills_empty">No fill-ups yet</string>
+    <string name="garage_full">Full tank</string>
+    <string name="garage_part_tank">Part tank</string>
+
+    <string name="garage_papers">Papers</string>
+    <string name="garage_papers_empty">Keep insurance, PUC and RC here. They stay on this phone.</string>
+    <string name="garage_add_paper">Add paper</string>
+    <string name="garage_expires">Ends %1$s</string>
+    <string name="garage_expired">Ended %1$s</string>
+    <string name="garage_open">Open</string>
+    <string name="garage_bike">My bike</string>
+    <string name="garage_edit">Edit</string>
+    <string name="garage_vin">Chassis no.</string>
+    <string name="garage_engine">Engine no.</string>
+    <string name="garage_registration">Number plate</string>
+    <string name="garage_bought">Bought on</string>
+    <string name="garage_colour">Colour</string>
+    <string name="garage_empty_value">–</string>
+    <string name="garage_reference">Himalayan 450 facts</string>
+    <string name="garage_reference_note">From Royal Enfield’s owner’s manual for India, 2023. Check the manual that came with your bike.</string>
+    <string name="garage_ref_tyres">Tyre pressure</string>
+    <string name="garage_ref_tyres_value">32 psi front and rear, solo or with pillion</string>
+    <string name="garage_ref_oil">Engine oil</string>
+    <string name="garage_ref_oil_value">10W40 API SN, JASO MA2, semi-synthetic. 2.1 L with the filter</string>
+    <string name="garage_ref_coolant">Coolant</string>
+    <string name="garage_ref_coolant_value">Total Coolelf Auto Supra, 815 ml</string>
+    <string name="garage_ref_fork">Fork oil</string>
+    <string name="garage_ref_fork_value">SS-47G. Right 589 ml, left 507 ml</string>
+    <string name="garage_ref_brake">Brake fluid</string>
+    <string name="garage_ref_brake_value">DOT 4 only. Front 90 ml, rear 80 ml</string>
+    <string name="garage_ref_plug">Spark plug</string>
+    <string name="garage_ref_plug_value">Champion, gap 0.8 to 0.9 mm</string>
+    <string name="garage_ref_fuel">Fuel tank</string>
+    <string name="garage_ref_fuel_value">17 L, warning at about 3 L. Up to E20</string>
+
+    <string name="garage_save">Save</string>
+    <string name="garage_cancel">Cancel</string>
+    <string name="garage_delete">Delete</string>
+    <string name="garage_delete_sure">Tap again to delete</string>
+    <string name="garage_ok">OK</string>
+    <string name="garage_field_title">What</string>
+    <string name="garage_field_name">Name</string>
+    <string name="garage_field_km">Odometer (km)</string>
+    <string name="garage_field_cost">Cost ₹ (optional)</string>
+    <string name="garage_field_note">Note (optional)</string>
+    <string name="garage_field_litres">Litres</string>
+    <string name="garage_field_every_km">Every how many km</string>
+    <string name="garage_field_every_months">Every how many months</string>
+    <string name="garage_field_at_km">At how many km</string>
+    <string name="garage_field_at_months">At how many months</string>
+    <string name="garage_field_one_of">Fill in one or both</string>
+    <string name="garage_field_covers">What was done</string>
+    <string name="garage_field_icon">Icon</string>
+    <string name="garage_field_day">Day</string>
+    <string name="garage_field_ends">Ends on (optional)</string>
+    <string name="garage_field_no_day">Not set</string>
+    <string name="garage_field_full">Filled to full</string>
+    <string name="garage_field_full_help">km/l needs full tanks</string>
+    <string name="garage_attach">Add photo or PDF</string>
+    <string name="garage_attached">File added</string>
+    <string name="garage_remove_file">Remove</string>
+    <string name="garage_general">General service</string>
+    <string name="garage_insurance">Insurance</string>
+    <string name="garage_icon_tool">Tool</string>
+    <string name="garage_icon_chain">Chain</string>
+    <string name="garage_icon_drop">Drop</string>
+    <string name="garage_icon_speed">Dial</string>
+    <string name="garage_icon_heat">Thermometer</string>
+    <string name="garage_icon_fuel">Fuel pump</string>
+</resources>
