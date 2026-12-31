@@ -60,7 +60,7 @@ data class Garage(
 ) {
     /** When [part] is due next; null when it cannot be known: it was never logged, and its first time has gone by or the odometer is not set. */
     fun due(part: Part, today: LocalDate): Due? {
-        val last = services.filter { part.id in it.parts }.maxWithOrNull(compareBy({ it.day }, { it.km }))
+        val last = lastDone(part)
         if (last == null && odometer == 0) return null
         val every = if (last == null) part.first ?: part.every else part.every
         val byKm = every.km?.let { km ->
@@ -79,6 +79,12 @@ data class Garage(
     /** The part closest to its end, or the latest one. */
     fun urgent(today: LocalDate): Pair<Part, Due>? =
         parts.mapNotNull { part -> due(part, today)?.let { part to it } }.maxByOrNull { it.second.used }
+
+    /** What the plan asks for at [km]: the parts whose first time or whose interval falls there. */
+    fun askedAt(km: Int): List<Part> = parts.filter { part -> part.first?.km == km || part.every.km?.let { km % it == 0 } == true }
+
+    /** The last time [part] was logged. */
+    fun lastDone(part: Part): Service? = services.filter { part.id in it.parts }.maxWithOrNull(compareBy({ it.day }, { it.km }))
 
     fun doneFor(plan: Planned): Service? = services.firstOrNull { it.planned == plan.id }
 
@@ -145,20 +151,52 @@ data class Garage(
 }
 
 /**
- * The Himalayan 450's own plan, from Royal Enfield's owner's manual for India (2023): the periodical maintenance table, pages 122 to 126, and the
- * free services. The rider can remove any of it and add more.
+ * The Himalayan 450's own plan: all 30 lines of the periodical maintenance table in Royal Enfield's owner's manual for India (pages 122 to 127, the same in both
+ * editions of 2023), the checks it asks for every 1,000 km, and the free services. The rider can remove any of it and add more.
  */
 object GarageDefaults {
+    private val RUN_IN = Every(500)
+    private val EVERY_1 = Every(1_000)
+    private val EVERY_5 = Every(5_000, 6)
+    private val EVERY_10 = Every(10_000, 12)
+    private val EVERY_20 = Every(20_000, 24)
+    private val EVERY_30 = Every(30_000, 36)
+    private val EVERY_40 = Every(40_000, 48)
+
     val PARTS = listOf(
-        Part("chain", "Chain clean & lube", Every(500), icon = PartIcon.CHAIN),
-        Part("oil", "Engine oil & filter", Every(10_000, 12), first = Every(500), icon = PartIcon.DROP),
-        Part("air_filter", "Air filter", Every(10_000, 12)),
-        Part("brake_pads", "Brake pads check", Every(5_000, 6), icon = PartIcon.SPEED),
-        Part("valves", "Valve clearance", Every(20_000, 24), first = Every(10_000, 12)),
-        Part("spark_plug", "Spark plug check", Every(20_000, 24)),
-        Part("brake_fluid", "Brake fluid", Every(20_000, 24), icon = PartIcon.DROP),
-        Part("coolant", "Coolant", Every(30_000, 36), icon = PartIcon.HEAT),
-        Part("throttle", "Throttle body clean", Every(40_000, 48)),
+        Part("chain", "Chain clean, lube & adjust", Every(500), icon = PartIcon.CHAIN),
+        Part("oil_level", "Engine oil level", EVERY_1, icon = PartIcon.DROP),
+        Part("coolant_level", "Coolant level", EVERY_1, icon = PartIcon.HEAT),
+        Part("clutch_play", "Clutch free play", EVERY_1),
+        Part("lever_pivots", "Clutch & brake lever lube", EVERY_1, icon = PartIcon.DROP),
+        Part("brake_pads", "Brake pads check", EVERY_5, RUN_IN, PartIcon.SPEED),
+        Part("brake_fluid_check", "Brake fluid check", EVERY_5, RUN_IN, PartIcon.DROP),
+        Part("brake_pedal", "Rear brake pedal lube", EVERY_5, RUN_IN, PartIcon.DROP),
+        Part("steering", "Steering movement", EVERY_5, RUN_IN),
+        Part("spokes", "Spokes & wheel rims", EVERY_5, RUN_IN, PartIcon.SPEED),
+        Part("tyres", "Tyre wear", EVERY_5, RUN_IN, PartIcon.SPEED),
+        Part("battery", "Battery terminals", EVERY_5, RUN_IN),
+        Part("stands", "Side & centre stand lube", EVERY_5, RUN_IN, PartIcon.DROP),
+        Part("footrests", "Footrest pivots lube", EVERY_5, RUN_IN, PartIcon.DROP),
+        Part("bolts", "Engine, wheel & frame bolts", EVERY_5, RUN_IN),
+        Part("oil", "Engine oil & filter change", EVERY_10, RUN_IN, PartIcon.DROP),
+        Part("air_filter", "Air filter change", EVERY_10),
+        Part("air_vent", "Air filter box vent pipe", EVERY_10),
+        Part("brake_hoses", "Brake hoses & banjo bolts", EVERY_10, RUN_IN),
+        Part("ht_lead", "Spark plug lead (HT lead)", EVERY_10),
+        Part("air_hose", "Air filter to throttle hose", EVERY_10),
+        Part("inlet_hose", "Inlet manifold hose", EVERY_10),
+        Part("evap_hoses", "Fuel vapour hoses", EVERY_10, icon = PartIcon.FUEL),
+        Part("pump_mount", "Fuel pump mounting", EVERY_10, icon = PartIcon.FUEL),
+        Part("earth_wire", "Earth wire tightness", EVERY_10),
+        Part("valves", "Valve clearance", EVERY_20, first = EVERY_10),
+        Part("spark_plug", "Spark plug check", EVERY_20),
+        Part("brake_fluid", "Brake fluid change", EVERY_20, icon = PartIcon.DROP),
+        Part("cush_rubbers", "Rear wheel cush rubbers", EVERY_20),
+        Part("coolant", "Coolant change", EVERY_30, icon = PartIcon.HEAT),
+        Part("pump_strainer", "Fuel pump strainer change", EVERY_30, icon = PartIcon.FUEL),
+        Part("spark_plug_new", "Spark plug change", EVERY_40),
+        Part("throttle", "Throttle body clean", EVERY_40),
     )
 
     val PLANNED = listOf(

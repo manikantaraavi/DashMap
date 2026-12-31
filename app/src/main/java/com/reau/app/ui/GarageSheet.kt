@@ -84,14 +84,14 @@ internal fun litresOf(millilitres: Int): String = millilitres.toBigDecimal().mov
 private fun id() = UUID.randomUUID().toString()
 
 @Composable
-internal fun GarageSheet(sheet: Sheet, g: Garage, today: LocalDate, actions: GarageActions, close: () -> Unit) {
+internal fun GarageSheet(sheet: Sheet, g: Garage, today: LocalDate, actions: GarageActions, open: (Sheet) -> Unit, close: () -> Unit) {
     val save: ((Garage) -> Garage) -> Unit = {
         actions.change(it)
         close()
     }
     when (sheet.kind) {
         Sheet.Kind.ODOMETER -> OdometerForm(g, save, close)
-        Sheet.Kind.SERVICE -> ServiceForm(sheet, g, today, actions, save, close)
+        Sheet.Kind.SERVICE -> ServiceForm(sheet, g, today, actions, save, open, close)
         Sheet.Kind.PART -> PartForm(g.parts.firstOrNull { it.id == sheet.id }, save, close)
         Sheet.Kind.PLAN -> PlanForm(g.planned.firstOrNull { it.id == sheet.id }, save, close)
         Sheet.Kind.FILL -> FillForm(g.fills.firstOrNull { it.id == sheet.id }, g, today, save, close)
@@ -110,17 +110,21 @@ private fun OdometerForm(g: Garage, save: ((Garage) -> Garage) -> Unit, close: (
 }
 
 @Composable
-private fun ServiceForm(sheet: Sheet, g: Garage, today: LocalDate, actions: GarageActions, save: ((Garage) -> Garage) -> Unit, close: () -> Unit) {
+private fun ServiceForm(
+    sheet: Sheet, g: Garage, today: LocalDate, actions: GarageActions, save: ((Garage) -> Garage) -> Unit, open: (Sheet) -> Unit, close: () -> Unit,
+) {
     val old = g.services.firstOrNull { it.id == sheet.id }
     val plan = g.planned.firstOrNull { it.id == sheet.plan }
     val part = g.parts.firstOrNull { it.id == sheet.part }
+    // A service of the plan comes with the manual's list for its distance ticked; the rider unticks what was not done.
+    val asked = plan?.at?.km?.let { km -> g.askedAt(km).map { it.id } } ?: listOfNotNull(part?.id)
     val general = stringResource(R.string.garage_general)
     var title by rememberSaveable { mutableStateOf(old?.title ?: plan?.name ?: part?.name ?: general) }
     var km by rememberSaveable { mutableStateOf((old?.km ?: g.odometer.takeIf { it > 0 })?.toString().orEmpty()) }
     var day by rememberSaveable { mutableStateOf(old?.day ?: today) }
     var cost by rememberSaveable { mutableStateOf(old?.cost?.toString().orEmpty()) }
     var company by rememberSaveable { mutableStateOf(old?.company ?: (part == null)) }
-    var parts by rememberSaveable { mutableStateOf(ArrayList(old?.parts ?: listOfNotNull(part?.id))) }
+    var parts by rememberSaveable { mutableStateOf(ArrayList(old?.parts ?: asked)) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
     var file by rememberSaveable { mutableStateOf(old?.file) }
     val at = km.toIntOrNull()
@@ -134,6 +138,10 @@ private fun ServiceForm(sheet: Sheet, g: Garage, today: LocalDate, actions: Gara
         },
         close, delete = old?.let { { save { g -> g.without(it.id) } } },
     ) {
+        if (part != null) {
+            hintOf(part.id)?.let { Quiet(stringResource(it)) }
+            TextButton({ open(Sheet(Sheet.Kind.PART, id = part.id)) }) { Text(stringResource(R.string.garage_edit_part)) }
+        }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             Choice(R.string.garage_company, company, Modifier.weight(1f)) { company = true }
             Choice(R.string.garage_diy, !company, Modifier.weight(1f)) { company = false }
@@ -142,7 +150,7 @@ private fun ServiceForm(sheet: Sheet, g: Garage, today: LocalDate, actions: Gara
         Digits(km, R.string.garage_field_km, KM_DIGITS) { km = it }
         Day(R.string.garage_field_day, day, today) { day = it }
         Digits(cost, R.string.garage_field_cost, COST_DIGITS) { cost = it }
-        Quiet(stringResource(R.string.garage_field_covers))
+        Quiet(stringResource(if (plan != null) R.string.garage_field_covers_manual else R.string.garage_field_covers))
         Column {
             g.parts.forEach { one ->
                 Tick(one.name, one.id in parts) { on -> parts = ArrayList(if (on) parts + one.id else parts - one.id) }
@@ -151,6 +159,16 @@ private fun ServiceForm(sheet: Sheet, g: Garage, today: LocalDate, actions: Gara
         Words(note, R.string.garage_field_note) { note = it }
         Attach(file, actions) { file = it }
     }
+}
+
+/** What the manual adds about a part. */
+private fun hintOf(part: String): Int? = when (part) {
+    "chain" -> R.string.garage_hint_chain
+    "air_filter" -> R.string.garage_hint_air_filter
+    "throttle" -> R.string.garage_hint_throttle
+    "battery" -> R.string.garage_hint_battery
+    "clutch_play" -> R.string.garage_hint_clutch
+    else -> null
 }
 
 @Composable

@@ -49,7 +49,7 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 
 ### 🔧 Garage (coming in 1.1.0)
 
-- **What is due next**, in km or months: chain, oil, air filter, brakes, valves, coolant and more, set from the Himalayan 450 owner's manual (India, 2023). Add your own.
+- **What is due next**, in km or months: every line of the maintenance table in the Himalayan 450 owner's manual (India, 2023), 33 items from the chain to the fuel pump strainer. Tap one to log it, or add your own.
 - **Service plan and history**, with cost and a photo or PDF of the invoice.
 - **Fuel diary**: km per litre from full tank to full tank, and the last 30 days' spend.
 - **Glovebox**: insurance, PUC and RC with their end dates, the bike's numbers, and tyre pressure, oil and fluids at a glance.

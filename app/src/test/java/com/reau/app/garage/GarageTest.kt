@@ -54,6 +54,29 @@ class GarageTest {
     }
 
     @Test
+    fun `each free service comes with the manual's list for its distance`() {
+        val g = Garage()
+        fun ids(km: Int) = g.askedAt(km).map { it.id }.toSet()
+        assertTrue("500: the first oil change and the pads", ids(500).containsAll(setOf("oil", "brake_pads", "bolts", "brake_hoses")))
+        assertFalse("500: no air filter yet", "air_filter" in ids(500))
+        assertFalse("5,000: the oil is only looked at", "oil" in ids(5_000))
+        assertTrue("10,000", ids(10_000).containsAll(setOf("oil", "air_filter", "valves", "brake_pads")))
+        assertFalse("30,000: no valves in the table", "valves" in ids(30_000))
+        assertTrue("30,000", ids(30_000).containsAll(setOf("coolant", "pump_strainer")))
+        assertTrue("40,000", ids(40_000).containsAll(setOf("valves", "spark_plug_new", "throttle", "cush_rubbers")))
+    }
+
+    @Test
+    fun `every part has its own id and can be logged by itself`() {
+        assertEquals(GarageDefaults.PARTS.size, GarageDefaults.PARTS.map { it.id }.toSet().size)
+        for (part in GarageDefaults.PARTS) {
+            val g = Garage(odometer = 12_000).with(service(12_000, today, part.id))
+            assertEquals(part.name, listOf(part), g.parts.filter { g.lastDone(it) != null })
+            assertEquals(part.name, 0f, g.due(part, today)!!.used, 0f)
+        }
+    }
+
+    @Test
     fun `a paper about to run out shows the dot`() {
         assertFalse(Garage().with(Paper("p", "Insurance", today.plusDays(30))).needsYou(today))
         assertTrue(Garage().with(Paper("p", "Insurance", today.plusDays(5))).needsYou(today))

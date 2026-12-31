@@ -25,7 +25,7 @@
     <string name="garage_invoice">Invoice</string>
     <string name="garage_add_plan">Add service</string>
     <string name="garage_parts">Look after</string>
-    <string name="garage_parts_note">From the owner’s manual</string>
+    <string name="garage_parts_note">All from the owner’s manual. Tap one to log it.</string>
     <string name="garage_add_part">Add item</string>
     <string name="garage_log">History</string>
     <string name="garage_log_empty">Nothing yet. Log a service to start.</string>
@@ -84,6 +84,10 @@
     <string name="garage_reference_note">From Royal Enfield’s owner’s manual for India, 2023. Check the manual that came with your bike.</string>
     <string name="garage_ref_tyres">Tyre pressure</string>
     <string name="garage_ref_tyres_value">32 psi front and rear, solo or with pillion</string>
+    <string name="garage_ref_tyre_size">Tyres</string>
+    <string name="garage_ref_tyre_size_value">Front 90/90-21, rear 140/80R17</string>
+    <string name="garage_ref_chain">Chain free play</string>
+    <string name="garage_ref_chain_value">35 to 40 mm</string>
     <string name="garage_ref_oil">Engine oil</string>
     <string name="garage_ref_oil_value">10W40 API SN, JASO MA2, semi-synthetic. 2.1 L with the filter</string>
     <string name="garage_ref_coolant">Coolant</string>
@@ -96,6 +100,12 @@
     <string name="garage_ref_plug_value">Champion, gap 0.8 to 0.9 mm</string>
     <string name="garage_ref_fuel">Fuel tank</string>
     <string name="garage_ref_fuel_value">17 L, warning at about 3 L. Up to E20</string>
+    <string name="garage_ref_battery">Battery</string>
+    <string name="garage_ref_battery_value">12 V, 8 Ah VRLA</string>
+    <string name="garage_ref_torque">Tightening</string>
+    <string name="garage_ref_torque_value">Rear wheel spindle 70 Nm, chain adjuster 10 Nm, oil drain plugs 13 Nm</string>
+    <string name="garage_ref_warranty">Warranty</string>
+    <string name="garage_ref_warranty_value">36 months or 30,000 km</string>
 
     <string name="garage_save">Save</string>
     <string name="garage_cancel">Cancel</string>
@@ -114,6 +124,13 @@
     <string name="garage_field_at_months">At how many months</string>
     <string name="garage_field_one_of">Fill in one or both</string>
     <string name="garage_field_covers">What was done</string>
+    <string name="garage_field_covers_manual">What was done. Ticked from the manual: untick what was not done.</string>
+    <string name="garage_edit_part">Change how often</string>
+    <string name="garage_hint_chain">Also after wet, dusty or muddy rides. Free play 35 to 40 mm.</string>
+    <string name="garage_hint_air_filter">Sooner if you ride in dust.</string>
+    <string name="garage_hint_throttle">Dry microfibre cloth only. The manual forbids cleaner sprays and solvents.</string>
+    <string name="garage_hint_battery">Apply petroleum jelly.</string>
+    <string name="garage_hint_clutch">Check it with the engine cold.</string>
     <string name="garage_field_icon">Icon</string>
     <string name="garage_field_day">Day</string>
     <string name="garage_field_ends">Ends on (optional)</string>

@@ -47,6 +47,7 @@ import com.reau.app.garage.Due
 import com.reau.app.garage.Every
 import com.reau.app.garage.Fill
 import com.reau.app.garage.Garage
+import com.reau.app.garage.Part
 import com.reau.app.garage.PartIcon
 import com.reau.app.garage.Service
 import com.reau.app.ui.components.glass
@@ -115,7 +116,7 @@ fun GarageScreen(garage: Garage?, actions: GarageActions, onBack: () -> Unit) = 
                 Tab.PAPERS -> papers(garage, today, actions) { sheet = it }
             }
         }
-        sheet?.let { GarageSheet(it, garage, today, actions) { sheet = null } }
+        sheet?.let { GarageSheet(it, garage, today, actions, { next -> sheet = next }) { sheet = null } }
     }
 }
 
@@ -180,20 +181,24 @@ private fun LazyListScope.services(g: Garage, today: LocalDate, actions: GarageA
     }
     item {
         Card(R.string.garage_parts) {
-            Quiet(stringResource(R.string.garage_parts_note), Modifier.padding(horizontal = 12.dp))
-            g.parts.forEach { part ->
-                val due = g.due(part, today)
-                Line(pictureOf(part.icon), part.name, every(part.every), onClick = { open(Sheet(Sheet.Kind.PART, id = part.id)) }) {
-                    Column(horizontalAlignment = Alignment.End) {
+            Quiet(stringResource(R.string.garage_parts_note), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            Wide(R.drawable.ic_ms_add, R.string.garage_add_part) { open(Sheet(Sheet.Kind.PART)) }
+        }
+    }
+    // One pane for each interval, the most frequent first; what only has months comes last.
+    g.parts.groupBy { it.every }.toList().sortedBy { (often, _) -> often.km ?: Int.MAX_VALUE }.forEach { (often, parts) ->
+        parts.chunked(ROWS).forEachIndexed { n, some ->
+            item {
+                Card {
+                    if (n == 0) {
                         Text(
-                            if (due == null) stringResource(R.string.garage_not_logged) else words(due),
-                            style = MaterialTheme.typography.titleSmall, color = colorOf(due), textAlign = TextAlign.End,
+                            every(often), Modifier.padding(12.dp).semantics { heading() }, MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                        if (due != null) Bar(due, Modifier.padding(top = 4.dp).widthIn(max = 72.dp).fillMaxWidth())
                     }
+                    some.forEach { part -> PartLine(part, g, today) { open(Sheet(Sheet.Kind.SERVICE, part = part.id)) } }
                 }
             }
-            Wide(R.drawable.ic_ms_add, R.string.garage_add_part) { open(Sheet(Sheet.Kind.PART)) }
         }
     }
     item { Card { Wide(R.drawable.ic_ms_check_circle, R.string.garage_log_service, strong = true) { open(Sheet(Sheet.Kind.SERVICE)) } } }
@@ -207,6 +212,22 @@ private fun LazyListScope.services(g: Garage, today: LocalDate, actions: GarageA
             onClick = { open(Sheet(Sheet.Kind.SERVICE, id = service.id)) },
         ) {
             service.file?.let { file -> Chip(R.string.garage_invoice) { actions.view(file) } }
+        }
+    }
+}
+
+/** One part: a touch logs it. */
+@Composable
+private fun PartLine(part: Part, g: Garage, today: LocalDate, onClick: () -> Unit) {
+    val due = g.due(part, today)
+    val last = g.lastDone(part)?.let { shown(it.day) + " · " + stringResource(R.string.garage_km, grouped(it.km)) }
+    Line(pictureOf(part.icon), part.name, last, onClick) {
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                if (due == null) stringResource(R.string.garage_not_logged) else words(due),
+                style = MaterialTheme.typography.titleSmall, color = colorOf(due), textAlign = TextAlign.End,
+            )
+            if (due != null) Bar(due, Modifier.padding(top = 4.dp).widthIn(max = 72.dp).fillMaxWidth())
         }
     }
 }
@@ -296,12 +317,17 @@ private fun LazyListScope.papers(g: Garage, today: LocalDate, actions: GarageAct
 
 private val REFERENCE = listOf(
     R.string.garage_ref_tyres to R.string.garage_ref_tyres_value,
+    R.string.garage_ref_tyre_size to R.string.garage_ref_tyre_size_value,
+    R.string.garage_ref_chain to R.string.garage_ref_chain_value,
     R.string.garage_ref_oil to R.string.garage_ref_oil_value,
     R.string.garage_ref_coolant to R.string.garage_ref_coolant_value,
     R.string.garage_ref_fork to R.string.garage_ref_fork_value,
     R.string.garage_ref_brake to R.string.garage_ref_brake_value,
     R.string.garage_ref_plug to R.string.garage_ref_plug_value,
     R.string.garage_ref_fuel to R.string.garage_ref_fuel_value,
+    R.string.garage_ref_battery to R.string.garage_ref_battery_value,
+    R.string.garage_ref_torque to R.string.garage_ref_torque_value,
+    R.string.garage_ref_warranty to R.string.garage_ref_warranty_value,
 )
 
 /** A list that may grow for years: the first pane carries the title, and only the panes on the screen are drawn. */
