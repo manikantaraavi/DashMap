@@ -3,23 +3,22 @@ package com.reau.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -59,7 +58,7 @@ import java.util.UUID
 
 /** Which form is open: a new record, or the one called [id]. [part] and [plan] are what a new service is for. */
 data class Sheet(val kind: Kind, val id: String? = null, val part: String? = null, val plan: String? = null) : Serializable {
-    enum class Kind { ODOMETER, SERVICE, PART, PLAN, FILL, PAPER, BIKE }
+    enum class Kind { ODOMETER, SERVICE, PART, PLAN, FILL, PAPER, BIKE, RESTORE }
 
     private companion object {
         const val serialVersionUID = 1L
@@ -97,6 +96,7 @@ internal fun GarageSheet(sheet: Sheet, g: Garage, today: LocalDate, actions: Gar
         Sheet.Kind.FILL -> FillForm(g.fills.firstOrNull { it.id == sheet.id }, g, today, save, close)
         Sheet.Kind.PAPER -> PaperForm(g.papers.firstOrNull { it.id == sheet.id }, actions, save, close)
         Sheet.Kind.BIKE -> BikeForm(g.bike, save, close)
+        Sheet.Kind.RESTORE -> AskRestore(actions.restore, close)
     }
 }
 
@@ -140,7 +140,7 @@ private fun ServiceForm(
     ) {
         if (part != null) {
             hintOf(part.id)?.let { Quiet(stringResource(it)) }
-            TextButton({ open(Sheet(Sheet.Kind.PART, id = part.id)) }) { Text(stringResource(R.string.garage_edit_part)) }
+            Chip(R.string.garage_edit_part) { open(Sheet(Sheet.Kind.PART, id = part.id)) }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             Choice(R.string.garage_company, company, Modifier.weight(1f)) { company = true }
@@ -291,32 +291,39 @@ private fun BikeForm(old: Bike, save: ((Garage) -> Garage) -> Unit, close: () ->
     }
 }
 
-/** A form in Android's own dialog. Deleting asks for a second touch on the same button. */
+@Composable
+private fun AskRestore(restore: () -> Unit, close: () -> Unit) = Form(
+    R.string.garage_backup_restore, true,
+    {
+        close()
+        restore()
+    },
+    close, saves = R.string.garage_backup_choose,
+) { Quiet(stringResource(R.string.garage_backup_restore_ask)) }
+
+/** A form is a page like the setup: the same bar on top, its fields on one pane of glass, and its button on another. Deleting asks for a second touch. */
 @Composable
 private fun Form(
-    @StringRes title: Int, ready: Boolean, onSave: () -> Unit, close: () -> Unit, delete: (() -> Unit)? = null, fields: @Composable ColumnScope.() -> Unit,
+    @StringRes title: Int, ready: Boolean, onSave: () -> Unit, close: () -> Unit, delete: (() -> Unit)? = null, @StringRes saves: Int = R.string.garage_save,
+    fields: @Composable ColumnScope.() -> Unit,
 ) {
     var sure by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = close,
-        confirmButton = { TextButton(onSave, Modifier.testTag("save"), enabled = ready) { Text(stringResource(R.string.garage_save)) } },
-        dismissButton = { TextButton(close) { Text(stringResource(R.string.garage_cancel)) } },
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                fields()
-                if (delete != null) {
-                    TextButton({ if (sure) delete() else sure = true }) {
-                        Icon(painterResource(R.drawable.ic_ms_delete), null, tint = MaterialTheme.colorScheme.error)
-                        Text(
-                            stringResource(if (sure) R.string.garage_delete_sure else R.string.garage_delete), Modifier.padding(start = 8.dp),
-                            color = MaterialTheme.colorScheme.error,
-                        )
+    Column(Modifier.fillMaxSize().widthIn(max = WIDE)) {
+        TopBar(stringResource(title)) { RoundButton(R.drawable.ic_ms_arrow_back, R.string.action_done, close, Modifier.testTag("done")) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp), Arrangement.spacedBy(14.dp)) {
+            Card { Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), content = fields) }
+            if (delete != null) {
+                Card {
+                    Wide(R.drawable.ic_ms_delete, if (sure) R.string.garage_delete_sure else R.string.garage_delete, bad = true) {
+                        if (sure) delete() else sure = true
                     }
                 }
             }
-        },
-    )
+        }
+        Box(Modifier.padding(bottom = 12.dp)) {
+            Card { Wide(R.drawable.ic_ms_check_circle, saves, Modifier.testTag("save"), strong = true, enabled = ready, onClick = onSave) }
+        }
+    }
 }
 
 @Composable
@@ -340,20 +347,12 @@ private fun Tick(text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
 }
 
 @Composable
-private fun Modifier.choice(on: Boolean, onClick: () -> Unit): Modifier {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
-    return border(if (on) 2.dp else 1.dp, if (on) scheme.primary else scheme.outline, shape)
-        .selectable(on, role = Role.RadioButton, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp)
-}
-
-@Composable
-private fun Choice(@StringRes text: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(modifier.choice(on, onClick), Alignment.Center) {
+private fun Choice(@StringRes text: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(modifier.picked(on, Role.RadioButton, onClick), Alignment.Center) {
     Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
-private fun Picture(icon: PartIcon, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(modifier.choice(on, onClick), Alignment.Center) {
+private fun Picture(icon: PartIcon, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(modifier.picked(on, Role.RadioButton, onClick), Alignment.Center) {
     val name = when (icon) {
         PartIcon.TOOL -> R.string.garage_icon_tool
         PartIcon.CHAIN -> R.string.garage_icon_chain
@@ -372,7 +371,7 @@ private fun Day(@StringRes label: Int, day: LocalDate?, latest: LocalDate?, onDa
     var open by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Quiet(stringResource(label), Modifier.weight(1f))
-        TextButton({ open = true }) { Text(if (day == null) stringResource(R.string.garage_field_no_day) else shown(day)) }
+        Chip(if (day == null) stringResource(R.string.garage_field_no_day) else shown(day)) { open = true }
     }
     if (!open) return
     // The calendar counts in milliseconds of UTC days.
@@ -398,15 +397,12 @@ private fun Day(@StringRes label: Int, day: LocalDate?, latest: LocalDate?, onDa
 private fun Attach(file: String?, actions: GarageActions, onFile: (String?) -> Unit) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { from -> if (from != null) actions.keep(from, onFile) }
     if (file == null) {
-        TextButton({ pick.launch(arrayOf("image/*", "application/pdf")) }) {
-            Icon(painterResource(R.drawable.ic_ms_add), null)
-            Text(stringResource(R.string.garage_attach), Modifier.padding(start = 8.dp))
-        }
+        Wide(R.drawable.ic_ms_add, R.string.garage_attach) { pick.launch(arrayOf("image/*", "application/pdf")) }
         return
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(stringResource(R.string.garage_attached), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-        TextButton({ actions.view(file) }) { Text(stringResource(R.string.garage_open)) }
-        TextButton({ onFile(null) }) { Text(stringResource(R.string.garage_remove_file)) }
+        Chip(R.string.garage_open) { actions.view(file) }
+        Chip(R.string.garage_remove_file) { onFile(null) }
     }
 }

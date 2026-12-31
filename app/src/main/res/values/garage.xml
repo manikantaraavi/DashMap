@@ -80,6 +80,16 @@
     <string name="garage_bought">Bought on</string>
     <string name="garage_colour">Colour</string>
     <string name="garage_empty_value">–</string>
+    <string name="garage_backup">Backup</string>
+    <string name="garage_backup_help">Uninstalling the app deletes these records. Save a copy now and then, and before changing phones.</string>
+    <string name="garage_backup_save">Save a copy</string>
+    <string name="garage_backup_restore">Restore a copy</string>
+    <string name="garage_backup_restore_ask">The copy takes the place of everything in the Garage now.</string>
+    <string name="garage_backup_choose">Choose file</string>
+    <string name="garage_backup_saved">Copy saved</string>
+    <string name="garage_backup_failed">Copy not saved. Try another place.</string>
+    <string name="garage_backup_back">Garage restored</string>
+    <string name="garage_backup_bad">That file isn’t a good Garage copy. Nothing changed.</string>
     <string name="garage_reference">Himalayan 450 facts</string>
     <string name="garage_reference_note">From Royal Enfield’s owner’s manual for India, 2023. Check the manual that came with your bike.</string>
     <string name="garage_ref_tyres">Tyre pressure</string>

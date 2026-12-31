@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,6 +65,8 @@ class GarageActions(
     val change: ((Garage) -> Garage) -> Unit = {},
     val keep: (Uri, (String) -> Unit) -> Unit = { _, _ -> },
     val view: (String) -> Unit = {},
+    val backup: () -> Unit = {},
+    val restore: () -> Unit = {},
 )
 
 private enum class Tab(val title: Int) {
@@ -98,7 +103,14 @@ internal fun pictureOf(icon: PartIcon): Int = when (icon) {
 fun GarageScreen(garage: Garage?, actions: GarageActions, onBack: () -> Unit) = OverMap {
     var tab by rememberSaveable { mutableStateOf(Tab.SERVICE) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    val list = rememberLazyListState()
     val today = LocalDate.now()
+    val form = sheet
+    if (garage != null && form != null) {
+        BackHandler { sheet = null }
+        key(form) { GarageSheet(form, garage, today, actions, { sheet = it }) { sheet = null } }
+        return@OverMap
+    }
     Column(Modifier.fillMaxSize().widthIn(max = WIDE)) {
         TopBar(stringResource(R.string.garage_title)) {
             RoundButton(R.drawable.ic_ms_arrow_back, R.string.action_done, onBack, Modifier.testTag("done"))
@@ -107,7 +119,7 @@ fun GarageScreen(garage: Garage?, actions: GarageActions, onBack: () -> Unit) = 
             Text(stringResource(R.string.garage_opening), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@Column
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { Odometer(garage.odometer) { sheet = Sheet(Sheet.Kind.ODOMETER) } }
             item { Tabs(tab) { tab = it } }
             when (tab) {
@@ -116,7 +128,6 @@ fun GarageScreen(garage: Garage?, actions: GarageActions, onBack: () -> Unit) = 
                 Tab.PAPERS -> papers(garage, today, actions) { sheet = it }
             }
         }
-        sheet?.let { GarageSheet(it, garage, today, actions, { next -> sheet = next }) { sheet = null } }
     }
 }
 
@@ -132,14 +143,19 @@ private fun Odometer(km: Int, onUpdate: () -> Unit) = Card {
     }
 }
 
+/** One of a few to choose from: the chosen one is lit. The tabs and the forms look the same. */
+@Composable
+internal fun Modifier.picked(on: Boolean, role: Role, onClick: () -> Unit): Modifier =
+    clip(RoundedCornerShape(20.dp)).background(if (on) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f) else Color.Transparent)
+        .selectable(on, role = role, onClick = onClick).heightIn(min = 48.dp)
+
 @Composable
 private fun Tabs(now: Tab, onTab: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().glass(26.dp, tint()).padding(6.dp).selectableGroup()) {
     val scheme = MaterialTheme.colorScheme
     Tab.entries.forEach { tab ->
         val on = tab == now
         Box(
-            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (on) scheme.onSurface.copy(alpha = 0.14f) else Color.Transparent)
-                .selectable(on, role = Role.Tab) { onTab(tab) }.heightIn(min = 48.dp).testTag("tab_${tab.name}"),
+            Modifier.weight(1f).picked(on, Role.Tab) { onTab(tab) }.testTag("tab_${tab.name}"),
             Alignment.Center,
         ) {
             Text(stringResource(tab.title), style = MaterialTheme.typography.titleSmall, color = if (on) scheme.onSurface else scheme.onSurfaceVariant)
@@ -308,6 +324,13 @@ private fun LazyListScope.papers(g: Garage, today: LocalDate, actions: GarageAct
         }
     }
     item {
+        Card(R.string.garage_backup) {
+            Quiet(stringResource(R.string.garage_backup_help), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            Wide(R.drawable.ic_ms_share, R.string.garage_backup_save, onClick = actions.backup)
+            Wide(R.drawable.ic_ms_sync, R.string.garage_backup_restore) { open(Sheet(Sheet.Kind.RESTORE)) }
+        }
+    }
+    item {
         Card(R.string.garage_reference) {
             REFERENCE.forEach { (name, value) -> Told(name, stringResource(value)) }
             Quiet(stringResource(R.string.garage_reference_note), Modifier.padding(12.dp))
@@ -341,7 +364,7 @@ private fun <T> LazyListScope.long(@StringRes title: Int, @StringRes empty: Int,
 }
 
 @Composable
-private fun Card(@StringRes title: Int? = null, rows: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().glass(32.dp, tint()).padding(8.dp)) {
+internal fun Card(@StringRes title: Int? = null, rows: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().glass(32.dp, tint()).padding(8.dp)) {
     if (title != null) {
         Text(
             stringResource(title), Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp).semantics { heading() },
@@ -389,24 +412,31 @@ internal fun Quiet(text: String, modifier: Modifier = Modifier) =
 
 /** A small button at the end of a row. */
 @Composable
-internal fun Chip(@StringRes text: Int, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) {
+internal fun Chip(@StringRes text: Int, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) =
+    Chip(stringResource(text), modifier, strong, onClick)
+
+@Composable
+internal fun Chip(text: String, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier.press(onClick = onClick).background(if (strong) scheme.primary else scheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(20.dp))
             .heightIn(min = 48.dp).padding(horizontal = 18.dp),
         Alignment.Center,
     ) {
-        Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = if (strong) scheme.onPrimary else scheme.onSurface)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = if (strong) scheme.onPrimary else scheme.onSurface)
     }
 }
 
 @Composable
-private fun Wide(@DrawableRes icon: Int, @StringRes text: Int, strong: Boolean = false, onClick: () -> Unit) {
+internal fun Wide(
+    @DrawableRes icon: Int, @StringRes text: Int, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, bad: Boolean = false,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val ink = if (strong) scheme.onPrimary else scheme.onSurface
+    val ink = if (strong) scheme.onPrimary else if (bad) scheme.error else scheme.onSurface
     Row(
-        Modifier.padding(4.dp).press(onClick = onClick).fillMaxWidth()
-            .background(if (strong) scheme.primary else scheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(26.dp))
+        modifier.padding(4.dp).press(enabled, onClick).fillMaxWidth()
+            .background(if (strong) scheme.primary.copy(alpha = if (enabled) 1f else 0.5f) else scheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(26.dp))
             .heightIn(min = 56.dp).padding(horizontal = 20.dp),
         Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {

@@ -63,7 +63,21 @@ class MainActivity : ComponentActivity() {
             change = { edit -> garageStore.change(failed = { say(R.string.garage_not_saved) }, edit) },
             keep = ::keepFile,
             view = ::viewFile,
+            backup = { saveBackup.launch("DashMap-garage-${LocalDate.now()}.zip") },
+            restore = { openBackup.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
         )
+    }
+
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { to ->
+        if (to != null) {
+            garageStore.backup({ contentResolver.openOutputStream(to, "wt") }) { good -> say(if (good) R.string.garage_backup_saved else R.string.garage_backup_failed) }
+        }
+    }
+
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { from ->
+        if (from != null) {
+            garageStore.restore({ contentResolver.openInputStream(from) }) { good -> say(if (good) R.string.garage_backup_back else R.string.garage_backup_bad) }
+        }
     }
 
     // The map starts whatever was answered: without the location the dash is still found by a name typed in the setup.

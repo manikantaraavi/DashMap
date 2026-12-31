@@ -1,8 +1,11 @@
 package com.reau.app.garage
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -158,5 +161,44 @@ class GarageTest {
         } finally {
             folder.deleteRecursively()
         }
+    }
+
+    private fun inTwoFolders(check: (File, File) -> Unit) {
+        val folders = List(2) { Files.createTempDirectory("garage").toFile() }
+        try {
+            check(folders[0], folders[1])
+        } finally {
+            folders.forEach { it.deleteRecursively() }
+        }
+    }
+
+    @Test
+    fun `a backup brings the records and the invoices to another phone`() = inTwoFolders { one, two ->
+        GarageStore(one).write(everything)
+        File(one, "file-1.pdf").writeText("invoice")
+        val zip = ByteArrayOutputStream().also { GarageStore(one).pack(it) }.toByteArray()
+        GarageStore(two).write(Garage(odometer = 1))
+        assertEquals(everything, GarageStore(two).unpack(zip.inputStream()))
+        assertEquals(everything, GarageStore(two).read())
+        assertEquals("invoice", File(two, "file-1.pdf").readText())
+        assertFalse(File(two, "restoring").exists())
+    }
+
+    @Test
+    fun `a file that is not a backup changes nothing and writes nothing outside`() = inTwoFolders { one, two ->
+        fun zip(vararg entries: Pair<String, String>) = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { z -> entries.forEach { (name, text) -> z.putNextEntry(ZipEntry(name)); z.write(text.toByteArray()) } }
+        }.toByteArray()
+        val good = GarageText.write(everything)
+        GarageStore(one).write(Garage(odometer = 7))
+        val bad = listOf(
+            "not a zip".toByteArray(), zip("other.txt" to "x"), zip("garage.txt" to good, "../${two.name}/file-1.pdf" to "x"),
+            zip("garage.txt" to good + "fill\tbroken\n"), zip("file-1.pdf" to "x"),
+        )
+        for (bytes in bad) {
+            assertTrue(runCatching { GarageStore(one).unpack(bytes.inputStream()) }.isFailure)
+            assertEquals(7, GarageStore(one).read().odometer)
+        }
+        assertEquals(0, two.list()!!.size)
     }
 }

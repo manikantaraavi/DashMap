@@ -54,7 +54,7 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 - **Fuel diary**: km per litre from full tank to full tank, and the last 30 days' spend.
 - **Glovebox**: insurance, PUC and RC with their end dates, the bike's numbers, and tyre pressure, oil and fluids at a glance.
 - Everything stays on the phone and nothing runs in the background, so it costs no battery. A dot on the Garage button says something is due.
-- Uninstalling the app deletes these records: there is no backup yet.
+- **Backup**: save everything as one file, invoices included, and restore it on another phone. Uninstalling the app deletes the records, so save a copy first.
 
 ### 👆 Simple
 
