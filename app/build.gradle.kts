@@ -9,8 +9,8 @@ plugins {
 
 // 1.0.0 is 3_000_000: 2_000_000 + major * 1_000_000 + minor * 10_000 + patch * 100. Android only installs over a lower code, and the 2_000_000 puts
 // the first public release above the private test builds (up to 1_010_600). The debug build takes + 99.
-val appVersionName = "1.0.0"
-val releaseVersionCode = 3_000_000
+val appVersionName = "1.1.0"
+val releaseVersionCode = 3_010_000
 val buildTimestamp: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yy.MM.dd-HH.mm"))
 val debugVersionCode = releaseVersionCode + 99
 // The commit the APK was built from, for the ride log header; "?" outside a git checkout (so a check of the published APK needs a clone with
@@ -114,6 +114,8 @@ android {
                 enable = false
             }
             signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
+            // A build for testers says so in the app: 1.1.0-beta.7, with the number of the GitHub run that made it.
+            System.getenv("DASHMAP_BETA")?.takeIf { it.isNotBlank() }?.let { versionNameSuffix = "-beta.$it" }
         }
         // The build the macrobenchmark module measures (`:macrobenchmark`, see CONTRIBUTING): the release code (profileable by the shell, as the main manifest says),
         // not debuggable, always signed with the debug key, so it needs no release key and the check above does not stop it. It is never a build for the rider.

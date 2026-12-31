@@ -63,6 +63,7 @@ jobs:
       - name: Build a signed APK
         if: github.ref_name == 'main' || github.ref_name == 'wip'
         env:
+          DASHMAP_BETA: ${{ github.ref_name == 'wip' && github.run_number || '' }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           REAU_KEYSTORE: ${{ runner.temp }}/release.keystore
           REAU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
