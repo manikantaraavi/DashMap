@@ -13,6 +13,9 @@ val appVersionName = "1.1.0"
 val releaseVersionCode = 3_010_000
 val buildTimestamp: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yy.MM.dd-HH.mm"))
 val debugVersionCode = releaseVersionCode + 99
+// The names of the apps that notify, on the dash: only with -PappNames=true, for Play Protect blocks a downloaded app that has notification access
+// (src/appNames/AndroidManifest.xml).
+val appNames = providers.gradleProperty("appNames").orNull == "true"
 // The commit the APK was built from, for the ride log header; "?" outside a git checkout (so a check of the published APK needs a clone with
 // its .git). Always 12 characters: a plain --short gives 7 or more by how many objects the repository has, so the same commit gave a longer
 // text in a full clone than in the CI's shallow one and the two APKs differed (review of 26/11/2026, A3).
@@ -23,10 +26,10 @@ val buildGitCommit: String = providers.exec {
 
 // A warning of the Kotlin compiler fails the build (main code, JVM tests and instrumented tests alike), as one of lint does ("lint" below).
 // A deprecated call that cannot be avoided says why in a @Suppress next to it. Only the mutation test (scripts/dev/run_unit.py) turns this
-// off, with -PreauAllowWarnings: a mutation breaks a decision on purpose and may leave a variable unused, which is not what it is testing.
+// off, with -PdashmapAllowWarnings: a mutation breaks a decision on purpose and may leave a variable unused, which is not what it is testing.
 kotlin {
     compilerOptions {
-        allWarningsAsErrors.set(!providers.gradleProperty("reauAllowWarnings").isPresent)
+        allWarningsAsErrors.set(!providers.gradleProperty("dashmapAllowWarnings").isPresent)
     }
 }
 
@@ -46,7 +49,7 @@ tasks.configureEach {
 }
 
 android {
-    namespace = "com.reau.app"
+    namespace = "com.dashmap.app"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -56,7 +59,7 @@ android {
     defaultConfig {
         applicationId = "com.dashmap.app"
         // The package the app is known by (the shortcut of the icon names it: res/xml/shortcuts.xml); the debug build below has its own.
-        resValue("string", "reau_application_id", "com.dashmap.app")
+        resValue("string", "dashmap_application_id", "com.dashmap.app")
         // API 29 is the real floor: the dash link is built on WifiNetworkSpecifier and
         // ConnectivityManager.requestNetwork(specifier), both added in API 29.
         minSdk = 29
@@ -64,10 +67,12 @@ android {
         versionCode = releaseVersionCode
         versionName = appVersionName
         buildConfigField("String", "GIT_COMMIT", "\"$buildGitCommit\"")
+        buildConfigField("boolean", "APP_NAMES", "$appNames")
+        manifestPlaceholders["appLabel"] = "DashMap"
 
     }
 
-    // One app, com.reau.app (and its debug build beside it, com.reau.app.dev), no product flavors (until 0.2.0 there were two editions; their sources are not in this repository
+    // One app, com.dashmap.app (and its debug build beside it, com.dashmap.app.dev), no product flavors (until 0.2.0 there were two editions; their sources are not in this repository
     // any more, only in the git history up to the commit of 20/10/2026). The app has no accessibility service (the one it had until 0.3.0 is
     // not in this repository either, only in that history).
 
@@ -75,15 +80,15 @@ android {
     // path and passwords come from four environment variables. Without them (or with a path that is not a file) packaging a release
     // stops with an error, so a build meant for the rider never comes out signed with the debug key by accident (it did on 28/10/2026:
     // a relative path in the variable was not found). Anyone building from the source can ask for the debug key on purpose, with
-    // `-PreauDebugSigned=true`.
-    val releaseKeystore: String? = System.getenv("REAU_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).isFile }
-    val debugSignedRelease = providers.gradleProperty("reauDebugSigned").orNull == "true"
+    // `-PdashmapDebugSigned=true`.
+    val releaseKeystore: String? = System.getenv("DASHMAP_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).isFile }
+    val debugSignedRelease = providers.gradleProperty("dashmapDebugSigned").orNull == "true"
     gradle.taskGraph.whenReady {
         val packagesRelease = allTasks.any { it.project == project && it.name.startsWith("package") && it.name.endsWith("Release") }
         if (packagesRelease && releaseKeystore == null && !debugSignedRelease) {
             throw GradleException(
-                "No release key: REAU_KEYSTORE is not set or is not a file (give its absolute path), with REAU_KEY_ALIAS, " +
-                    "REAU_KEYSTORE_PASSWORD and REAU_KEY_PASSWORD. To build a release signed with the debug key on purpose, add -PreauDebugSigned=true.",
+                "No release key: DASHMAP_KEYSTORE is not set or is not a file (give its absolute path), with DASHMAP_KEY_ALIAS, " +
+                    "DASHMAP_KEYSTORE_PASSWORD and DASHMAP_KEY_PASSWORD. To build a release signed with the debug key on purpose, add -PdashmapDebugSigned=true.",
             )
         }
     }
@@ -91,20 +96,21 @@ android {
         create("release") {
             if (releaseKeystore != null) {
                 storeFile = file(releaseKeystore)
-                keyAlias = System.getenv("REAU_KEY_ALIAS")
-                storePassword = System.getenv("REAU_KEYSTORE_PASSWORD")
-                keyPassword = System.getenv("REAU_KEY_PASSWORD")
+                keyAlias = System.getenv("DASHMAP_KEY_ALIAS")
+                storePassword = System.getenv("DASHMAP_KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("DASHMAP_KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
         debug {
-            // The test build is a second app, "REau Dev" (com.reau.app.dev): it installs beside the published one and neither replaces the other nor shares its
-            // settings, pairing or logs. The code keeps its namespace (R, BuildConfig stay com.reau.app); only the package the phone knows changes. The name and
+            // The test build is a second app, "DashMap Dev" (com.dashmap.app.dev): it installs beside the published one and neither replaces the other nor shares its
+            // settings, pairing or logs. The code keeps its namespace (R, BuildConfig stay com.dashmap.app); only the package the phone knows changes. The name and
             // the icon of the Dev are in src/debug/res; the two cannot project at once (ProjectionLock).
             applicationIdSuffix = ".dev"
-            resValue("string", "reau_application_id", "com.dashmap.app.dev")
+            manifestPlaceholders["appLabel"] = "DashMap Dev"
+            resValue("string", "dashmap_application_id", "com.dashmap.app.dev")
             versionNameSuffix = "-dev+$buildTimestamp"
             // Only makes the JVM unit tests write their coverage data (see jacocoTestReport); the APK is not instrumented.
             enableUnitTestCoverage = true
@@ -134,7 +140,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-        // reau_application_id (the build's own package, read by the icon's shortcut): the only resValue.
+        // dashmap_application_id (the build's own package, read by the icon's shortcut): the only resValue.
         resValues = true
     }
     // No baseline: a warning fails `lintDebug`. lint.xml switches off only what does not apply, each with its reason.
@@ -166,7 +172,7 @@ android {
     }
 
     // A device that Gradle creates, starts and stops by itself, for the instrumented tests (`./gradlew pixel6Api34DebugAndroidTest`; see CONTRIBUTING). It is only
-    // declared here: nothing downloads its system image until that task is run. ATD ("automated test device") is the light image for tests; REau does not
+    // declared here: nothing downloads its system image until that task is run. ATD ("automated test device") is the light image for tests; DashMap does not
     // use Google Play services. The macrobenchmark module has its own device (a rooted image).
     @Suppress("UnstableApiUsage")
     testOptions.managedDevices.localDevices.create("pixel6Api34") {
@@ -178,6 +184,7 @@ android {
 
 // The debug build takes its own versionCode (and the BuildConfig.VERSION_CODE the ride log prints), the release code + 99; the release keeps the fixed one.
 androidComponents {
+    if (appNames) onVariants { it.sources.manifests.addStaticManifestFile("src/appNames/AndroidManifest.xml") }
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.forEach { it.versionCode.set(debugVersionCode) }
     }
@@ -198,7 +205,7 @@ dependencies {
     implementation(libs.protobuf.java)
     implementation(libs.conscrypt.android)
     testImplementation(libs.junit)
-    // Jazzer (guided fuzzing of the parsers, app/src/test/java/com/reau/app/fuzz): JUnit 5 for its tests, the vintage engine for the JUnit 4 ones.
+    // Jazzer (guided fuzzing of the parsers, app/src/test/java/com/dashmap/app/fuzz): JUnit 5 for its tests, the vintage engine for the JUnit 4 ones.
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.jazzer.junit)

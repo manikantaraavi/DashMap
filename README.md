@@ -37,14 +37,15 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 
 ### 🗺️ The map
 
-- Live Google Maps from Android Auto, fitted to the round dash.
+- Live Google Maps from Android Auto, filling the whole round dash.
+- The app menu and other apps show whole, with nothing cut off. **Fill with every app** in Setup makes the apps fill the dash too.
 - Full pace near a turn: from 400 m or 30 seconds before it, whichever comes first, so the faster you ride the sooner it starts.
 - Comes back by itself when the bike's Wi-Fi or Android Auto drops.
 - The joystick's left and right zoom the map.
 
 ### 🔕 Quiet
 
-- A notification shows only the name of its app on the dash. DashMap never reads the message.
+- A notification shows only the name of its app on the dash. DashMap never reads the message. From 1.1.0 this is only in the [app-names APK](#which-apk).
 - The map's voice is silent, and music that Android Auto starts by itself is paused.
 
 ### 🔧 Garage
@@ -58,7 +59,7 @@ On one 12-minute ride the phone went from 76 % to 74 %, about 5 % an hour while 
 
 ### 👆 Simple
 
-- One button: **Start**, then **hold to stop**. Stop ends the Android Auto session, and the Google Maps route too if App names is allowed.
+- One button: **Start**, then **hold to stop**. Stop ends the Android Auto session, and with the [app-names APK](#which-apk) the Google Maps route too.
 - Says in plain words what is wrong and what to do: "Switch dash to digital", "Start Android Auto", "Finding dash".
 - Glass design, light and dark, with a themed icon that takes your wallpaper's colours.
 - No account, no ads. **Share logs** sends a log only when you choose to.
@@ -94,6 +95,15 @@ GitHub builds each release from the source here.
 
 **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer.
 
+### Which APK?
+
+From 1.1.0 there are two, and either installs over the other:
+
+- **DashMap**: the one to take. It asks for no notification access.
+- **DashMap … app-names**: also shows which app notified you, and Stop ends the Google Maps route. In India and some other countries Google Play Protect
+  may block it when it is downloaded on the phone ("App blocked to protect your device"), as it does with 1.0.0, because of its notification access.
+  Install it from a computer instead: `adb install -r` and the file.
+
 ## Using it
 
 1. In Android Auto's settings, tap **Version** 10 times to turn on developer mode. Then **⋮ → Start head unit server**. The server has to be on for each ride.
@@ -111,6 +121,8 @@ No map after 15 seconds? Check that the dash is on digital, then stop the head u
 
 ## Credits and licence
 
+DashMap is made by [Manikantaraavi](https://github.com/manikantaraavi).
+
 DashMap is a modified version of [REau](https://github.com/Murkiriel/reau) 0.4.1 by Murkiriel, made in December 2026. **The connection to Android Auto and to
 the dash is REau's work.** The name, the icon, the screens, the setup and the battery saving on top are DashMap's; the updater, the translations and REau's own
 screens were removed.
@@ -121,7 +133,9 @@ Free software under the GNU AGPL 3.0 (see `LICENSE` and `NOTICE`), with no warra
 
 JDK 21 and the Android SDK (platform 36.1, build tools 36.0.0), with `sdk.dir` in `local.properties`.
 
-    gradlew :app:assembleRelease -PreauDebugSigned=true
+    gradlew :app:assembleRelease -PdashmapDebugSigned=true
+
+Add `-PappNames=true` for the app-names build.
 
 The APK is `app/build/outputs/apk/release/app-release.apk`, signed with this computer's debug key: keep `~/.android/debug.keystore`, or a later build
 will not install over it.
@@ -137,6 +151,6 @@ Branches: `main` is what passed, `wip` is work being tried out, and `personal` i
 - `garage/`, `ui/GarageScreen.kt`, `ui/GarageSheet.kt`: the bike's services, fuel and papers.
 - `settings/MapsOnly.kt`: what is switched off for a maps-only, battery-saving app.
 - `service/NotificationRules.kt`, `service/NotificationApps.kt`: which notifications show, by app name only.
-- The code's package stays `com.reau.app`: the generated protobuf code carries it. The app the phone sees is `com.dashmap.app`.
+- The code's package and the app are both `com.dashmap.app`. A few names saved on the phone still begin with `reau_`, so an update keeps the dash's password and the settings.
 
 Tests: `gradlew :app:testDebugUnitTest`. On Windows some `DashSession` tests that use local UDP time out, as they do in REau itself.

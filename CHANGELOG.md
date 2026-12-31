@@ -14,7 +14,19 @@ New: the **Garage**, for the bike's upkeep. It has its own button on the home sc
 - A dot on the Garage button when something is late or a paper is about to end.
 - Everything stays on the phone, and nothing of it runs in the background.
 
-The map and the dash connection are the same as in 1.0.0.
+New on the **dash**:
+
+- The map fills the whole round dash. The app menu and any other app now show whole, with no corners cut off.
+- **Setup > On the dash > Fill with every app** makes the other apps fill the dash too. It can be changed while the map is on.
+
+**Installing:** Google Play Protect could block DashMap with "App blocked to protect your device", because it asked for notification access.
+
+- The normal APK no longer asks for it. It shows no app names, and Stop does not end the route in Google Maps: end it there.
+- The APK with **app-names** in its name still does both. Play Protect may block it when downloaded on the phone, so install it from a computer: `adb install -r` and the file.
+
+**Name:** the app's code, settings screen and logs now say DashMap, with its developer and GitHub page in Setup. After updating from 1.0.0 you may have to put its icon and its Quick Settings tile back.
+
+The connection to the dash is the same as in 1.0.0.
 
 ## 1.0.0
 

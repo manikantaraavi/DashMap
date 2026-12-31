@@ -1,6 +1,8 @@
 DashMap
 =======
 
+DashMap's changes: Copyright (C) 2026 Manikantaraavi (https://github.com/manikantaraavi/DashMap).
+
 DashMap is a modified version of REau 0.4.1 (https://github.com/Murkiriel/reau), changed in December 2026: another name, icon and screens, app names
 of notifications on the dash, and unused features removed. It is distributed under the same license, the GNU AGPL 3.0. REau's own notice follows,
 unchanged.

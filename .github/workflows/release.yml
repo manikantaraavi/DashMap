@@ -5,6 +5,8 @@
 #    the tests pass. The same version again publishes nothing.
 #  - A push to wip that passes takes the place of the one "beta" pre-release, so testers always have the same link.
 #  - What a release says is its version's section of CHANGELOG.md; a version without one does not build.
+#  - Two APKs: DashMap, which anyone can download and install, and DashMap-app-names, which also shows who notified. Play Protect blocks a download
+#    of the second in India and other countries, since it has notification access; it installs from a computer (adb install -r).
 #  - Run by hand on another branch: a test build with a throwaway key.
 #
 # Signing needs four repository secrets (Settings > Secrets and variables > Actions):
@@ -67,36 +69,51 @@ jobs:
         env:
           DASHMAP_BETA: ${{ github.ref_name == 'wip' && github.run_number || '' }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          REAU_KEYSTORE: ${{ runner.temp }}/release.keystore
-          REAU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          REAU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          REAU_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DASHMAP_KEYSTORE: ${{ runner.temp }}/release.keystore
+          DASHMAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          DASHMAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          DASHMAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error::The signing secrets are missing: see the top of .github/workflows/release.yml"
             exit 1
           fi
-          trap 'rm -f "$REAU_KEYSTORE"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$REAU_KEYSTORE"
+          trap 'rm -f "$DASHMAP_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$DASHMAP_KEYSTORE"
+          mkdir out
+          ./gradlew --no-daemon --console=plain :app:assembleRelease -PappNames=true
+          cp app/build/outputs/apk/release/app-release.apk out/app-names.apk
           ./gradlew --no-daemon --console=plain :app:assembleRelease
 
       - name: Build a test APK
         if: github.ref_name != 'main' && github.ref_name != 'wip'
-        run: ./gradlew --no-daemon --console=plain :app:assembleRelease -PreauDebugSigned=true
+        run: ./gradlew --no-daemon --console=plain :app:assembleRelease -PdashmapDebugSigned=true
 
       - name: Name and check the APK
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          mkdir out
+          mkdir -p out
+          tools="$ANDROID_HOME/build-tools/36.0.0"
           cp app/build/outputs/apk/release/app-release.apk "out/DashMap-$VERSION.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "out/DashMap-$VERSION.apk"
+          if [ -f out/app-names.apk ]; then mv out/app-names.apk "out/DashMap-$VERSION-app-names.apk"; fi
+          for apk in out/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk"
+            "$tools/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > manifest.txt
+            grep -q 'android:label(0x01010001)="DashMap"' manifest.txt || { echo "::error::$apk does not carry its name as text"; exit 1; }
+            names=false
+            if grep -q NOTIFICATION_LISTENER manifest.txt; then names=true; fi
+            wanted=false
+            case "$apk" in *-app-names.apk) wanted=true ;; esac
+            echo "$apk: notification access $names"
+            if [ "$names" != "$wanted" ]; then echo "::error::$apk: notification access is $names"; exit 1; fi
+          done
           awk -v head="## $VERSION" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > out/NOTES.md
           if ! grep -q '[^[:space:]]' out/NOTES.md; then
             echo "::error::CHANGELOG.md has no section for $VERSION"
             exit 1
           fi
-          cd out && sha256sum "DashMap-$VERSION.apk" | tee SHA256SUMS.txt
+          cd out && sha256sum *.apk | tee SHA256SUMS.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -126,7 +143,7 @@ jobs:
             printf '\n---\nDownload **DashMap-%s.apk** and open it on the phone. **Universal APK:** one file for all phones, ARM 64-bit and older ARM 32-bit (and x86). Android 10 or newer. Built by GitHub Actions from the source of this version.\n' "$VERSION"
           } > notes.md
           gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "DashMap $VERSION" --notes-file notes.md \
-            "out/DashMap-$VERSION.apk" out/SHA256SUMS.txt
+            "out/DashMap-$VERSION.apk" "out/DashMap-$VERSION-app-names.apk" out/SHA256SUMS.txt
 
   beta:
     if: github.ref == 'refs/heads/wip'
@@ -145,7 +162,8 @@ jobs:
       - name: Put it in the place of the last beta
         run: |
           mv "out/DashMap-$VERSION.apk" out/DashMap-beta.apk
-          (cd out && sha256sum DashMap-beta.apk > SHA256SUMS.txt)
+          mv "out/DashMap-$VERSION-app-names.apk" out/DashMap-beta-app-names.apk
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
           {
             printf '**For testers.** It may have faults. For everyday use take the [public release](https://github.com/%s/releases/latest).\n\n' "$GITHUB_REPOSITORY"
             printf 'It installs over the public version. To go back you have to uninstall it, which deletes the Garage: save a copy first.\n\n'
@@ -155,4 +173,4 @@ jobs:
           } > notes.md
           if gh release view beta > /dev/null 2>&1; then gh release delete beta --cleanup-tag --yes; fi
           gh release create beta --target "$GITHUB_SHA" --prerelease --latest=false --title "Beta for testers: DashMap $VERSION beta $GITHUB_RUN_NUMBER" \
-            --notes-file notes.md out/DashMap-beta.apk out/SHA256SUMS.txt
+            --notes-file notes.md out/DashMap-beta.apk out/DashMap-beta-app-names.apk out/SHA256SUMS.txt

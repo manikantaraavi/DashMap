@@ -27,7 +27,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Android's dialog to leave REau out of battery optimization (the projection with the screen off). -->
+    <!-- Android's dialog to leave DashMap out of battery optimization (the projection with the screen off). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Reading which Android Auto is installed (its version goes in the diagnostics log). Without this entry
@@ -51,8 +51,9 @@
     </queries>
 
     <!-- Backups disabled: the app will hold the dash Wi-Fi name and password, which identify one bike. -->
+    <!-- The label is plain text, not a resource: Play Protect reads the file before it is installed and showed the class name (com.dashmap.app.DashMapApp) instead. -->
     <application
-        android:name=".REauApp"
+        android:name=".DashMapApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33"
@@ -60,9 +61,9 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="@string/app_label"
+        android:label="${appLabel}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.REau">
+        android:theme="@style/Theme.DashMap">
 
         <!-- The release build can be profiled from the shell (Perfetto, simpleperf, a Macrobenchmark) without being debuggable: the numbers of a
              debug build, with the detailed log and the recordings on, are not the ones the rider gets. Nothing but `adb shell` can use it. -->
@@ -81,11 +82,11 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- The Quick Settings tile that opens REau and switches the projection on (QuickStart). -->
+        <!-- The Quick Settings tile that opens DashMap and switches the projection on (QuickStart). -->
         <service
             android:name=".service.QuickStartTile"
             android:exported="true"
-            android:icon="@drawable/ic_stat_reau"
+            android:icon="@drawable/ic_stat_dashmap"
             android:label="@string/app_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -98,17 +99,6 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|location" />
 
-        <!-- The name of the app that notified, on the dash (NotificationApps): only the system may bind it, and only once the rider allows it in Android's
-             settings. The text of a notification is never read. -->
-        <service
-            android:name=".service.NotificationApps"
-            android:exported="false"
-            android:label="@string/app_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
         <!-- The logs zip handed to the app the rider picks in the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"

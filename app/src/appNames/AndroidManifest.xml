@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in the build made with -PappNames=true (build.gradle.kts). Google Play Protect blocks an app downloaded from the internet that declares notification
+     access (India and other countries), with no way past it, so the APK everyone downloads goes without. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The name of the app that notified, on the dash (NotificationApps): only the system may bind it, and only once the rider allows it in Android's
+             settings. The text of a notification is never read. -->
+        <service
+            android:name="com.dashmap.app.service.NotificationApps"
+            android:exported="false"
+            android:label="@string/app_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

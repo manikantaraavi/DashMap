@@ -8,6 +8,6 @@
 *.ttf binary
 *.webp binary
 # Fuzz seeds are raw bytes (HTTP heads keep their CRLF).
-app/src/test/resources/com/reau/app/fuzz/** binary
+app/src/test/resources/com/dashmap/app/fuzz/** binary
 # The protobuf classes copied from OpenCfMoto are generated code: kept out of the language bar and the diffs on GitHub.
-app/src/main/java/com/reau/app/aa/proto/** linguist-generated
+app/src/main/java/com/dashmap/app/aa/proto/** linguist-generated

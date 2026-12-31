@@ -33,9 +33,9 @@
          authority, so there is nothing to check it against, and every open head unit does the same. It is used by
          AapSslContext for that link and must never be used for anything else. Only that one file is exempt. -->
     <issue id="TrustAllX509TrustManager">
-        <ignore path="src/main/java/com/reau/app/aa/NoCheckTrustManager.kt" />
+        <ignore path="src/main/java/com/dashmap/app/aa/NoCheckTrustManager.kt" />
     </issue>
     <issue id="CustomX509TrustManager">
-        <ignore path="src/main/java/com/reau/app/aa/NoCheckTrustManager.kt" />
+        <ignore path="src/main/java/com/dashmap/app/aa/NoCheckTrustManager.kt" />
     </issue>
 </lint>

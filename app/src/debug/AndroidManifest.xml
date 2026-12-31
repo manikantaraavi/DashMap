@@ -37,6 +37,6 @@
             android:name=".debug.ExitTestReceiver"
             android:exported="false"
             android:process=":exittest" />
-        <activity android:name="com.reau.app.debug.TouchMapActivity" android:exported="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <activity android:name="com.dashmap.app.debug.TouchMapActivity" android:exported="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
     </application>
 </manifest>

@@ -45,6 +45,7 @@
     <string name="action_hold">Hold to stop</string>
     <string name="action_holding">Keep holding</string>
     <string name="stop_route_left">Google Maps may still be on. Turn on App names in Setup to end it too.</string>
+    <string name="stop_route_yours">Google Maps may still be on. End the route there too.</string>
     <string name="action_open_aa">Android Auto</string>
     <string name="action_get_aa">Get Android Auto</string>
     <string name="action_wifi">Turn on Wi-Fi</string>
@@ -71,11 +72,16 @@
     <string name="setup_get_help">Shows the map</string>
     <string name="setup_music">No auto music</string>
     <string name="setup_music_help">Turn off Start music automatically</string>
+    <string name="setup_map">On the dash</string>
+    <string name="setup_fill">Fill with every app</string>
+    <string name="setup_fill_help">Off: the map fills the dash, other apps show whole. On: all fill it, corners cut.</string>
     <string name="setup_saver">Saver map</string>
     <string name="setup_saver_help">Far from turns, a new picture every 5 seconds. Live near turns.</string>
     <string name="setup_wifi">Dash Wi-Fi</string>
     <string name="setup_wifi_help">Fills in near the bike. Used only while the map is on.</string>
     <string name="setup_wifi_name">Name (RE_…)</string>
     <string name="setup_wifi_password">Password</string>
+    <string name="made_by">Made by Manikantaraavi</string>
+    <string name="made_by_help">github.com/manikantaraavi/DashMap</string>
     <string name="about">DashMap %1$s. Based on REau by Murkiriel (github.com/Murkiriel/reau). Free software under the GNU AGPL 3.0, with no warranty. Not affiliated with Royal Enfield or Google. Don’t use the phone while riding.</string>
 </resources>

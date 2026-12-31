@@ -4,7 +4,7 @@
 // (AGPL-3.0). REau took the generated classes from OpenCfMoto (AGPL-3.0), app/src/main/java/dev/zanderp/opencfmoto/aa/proto/Control.java,
 // commit 0abbe2a (protoc 3.25.1); OpenCfMoto has no .proto files, and headunit-revived's originals did not come with the classes.
 //
-// What this file is: the .proto source of app/src/main/java/com/reau/app/aa/proto/Control.java, REBUILT from the descriptor embedded in
+// What this file is: the .proto source of app/src/main/java/com/dashmap/app/aa/proto/Control.java, REBUILT from the descriptor embedded in
 // that class (its file name, package, messages, fields, numbers, labels, types, defaults, options and order, as embedded). The
 // comments and the layout of the originals are not kept: the descriptor holds none. The package stays headunit-revived's
 // (com.andrerinas.headunitrevived.aap.protocol.proto) because the classes carry it. protoc 3.13 compiles this file, one file at
