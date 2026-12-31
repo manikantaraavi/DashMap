@@ -21,7 +21,8 @@ class AppIdentityTest {
     fun `the version code follows the version name`() {
         val (major, minor, patch) = Regex("""val appVersionName = "(\d+)\.(\d+)\.(\d+)"""").find(gradle)!!.destructured
         val code = Regex("""val releaseVersionCode = ([0-9_]+)""").find(gradle)!!.groupValues[1].replace("_", "").toInt()
-        assertEquals(major.toInt() * 1_000_000 + minor.toInt() * 10_000 + patch.toInt() * 100, code)
+        // The 2_000_000 keeps the public releases above the private test builds (see app/build.gradle.kts).
+        assertEquals(2_000_000 + major.toInt() * 1_000_000 + minor.toInt() * 10_000 + patch.toInt() * 100, code)
     }
 
     @Test
